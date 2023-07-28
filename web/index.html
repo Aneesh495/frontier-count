@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111719">
+  <title>Frontier Count</title>
+  <link rel="stylesheet" href="/web/style.css">
+  <script type="module" src="/web/app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Frontier Count home"><span class="mark" aria-hidden="true">✦</span>Frontier Count</a>
+    <nav aria-label="Game"><button id="demo" class="quiet">Wrapped demo</button><button id="setup" class="primary">New field</button></nav>
+  </header>
+  <main>
+    <section class="title-row">
+      <div><h1>Minefield</h1><p id="field-meta"></p></div>
+      <div class="field-stats" aria-label="Field statistics">
+        <div><span>Mines</span><strong id="mines">0</strong></div>
+        <div><span>Flags</span><strong id="flags">0</strong></div>
+        <div><span>Clear</span><strong id="clear">0%</strong></div>
+      </div>
+    </section>
+    <div class="layout">
+      <section class="field" aria-label="Playable field">
+        <div class="toolbar">
+          <div class="segmented" role="group" aria-label="Cell action">
+            <button id="reveal-mode" aria-pressed="true">Reveal</button><button id="flag-mode" aria-pressed="false">Flag</button>
+          </div>
+          <label class="overlay-label"><input id="overlay" type="checkbox" checked> Risk overlay</label>
+          <div class="zoom" role="group" aria-label="Board zoom">
+            <button id="out" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="in" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div id="viewport" class="viewport">
+          <canvas id="board" role="application" tabindex="0" aria-label="Minefield" aria-describedby="keys"></canvas>
+          <div id="terminal" class="terminal" hidden></div>
+        </div>
+        <div class="field-foot">
+          <p id="status" role="status" aria-live="polite"></p>
+          <p id="keys">Arrow keys select · Enter reveals · F flags · Drag to pan</p>
+        </div>
+        <div class="replay">
+          <div><strong>Replay</strong><span id="position" class="mono"></span></div>
+          <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Replay position">
+          <div class="replay-actions">
+            <button id="undo">Undo</button><button id="play">Play</button><button id="restart">Restart</button>
+          </div>
+        </div>
+      </section>
+      <aside class="sidebar" aria-label="Analysis">
+        <section class="panel inspector">
+          <div class="panel-head"><h2>Counting inspector</h2><span id="analysis-state" class="chip">Ready</span></div>
+          <div class="count-card"><span>Feasible layouts</span><strong id="models" class="mono">…</strong><small id="prior"></small></div>
+          <dl class="metrics"><div><dt>Components</dt><dd id="components">–</dd></div><div><dt>Off frontier</dt><dd id="off-frontier">–</dd></div></dl>
+          <div class="legend" aria-label="Overlay key"><span class="safe">Forced safe</span><span class="mine">Forced mine</span><span class="uncertain">Uncertain</span></div>
+          <details id="factors"><summary>Component polynomials</summary><div id="factor-list" class="factor-list"></div></details>
+          <div id="selection" class="selection"></div>
+          <details id="premises"><summary>Trusted premises</summary><div class="premise-actions"><button id="trust-safe">Assume safe</button><button id="trust-mine">Assume mine</button><button id="clear-trust">Clear</button></div><p id="premise-list"></p></details>
+          <div class="panel-actions"><button id="verify">Check proof</button><button id="cancel" disabled>Cancel</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Next move</h2><button id="compare" class="quiet">Compare</button></div>
+          <div id="policies" class="policies"></div>
+          <button id="hint" class="primary wide" disabled>Reveal forced safe</button>
+        </section>
+        <details class="panel data-tools">
+          <summary>Game data</summary>
+          <div class="panel-actions"><button id="save">Export replay</button><button id="load">Import replay</button></div>
+          <div class="panel-actions"><button id="export-count">Export counts</button><button id="export-cert" disabled>Export proof path</button></div>
+          <input id="replay-file" type="file" accept=".json,application/json" hidden>
+        </details>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="config-dialog">
+    <form id="config-form">
+      <div class="panel-head"><h2>New field</h2><button id="close-config" type="button" aria-label="Close">×</button></div>
+      <div class="form-grid">
+        <label>Topology<select id="geometry"><option value="rect">Rectangular</option><option value="hex">Hexagonal</option><option value="graph">Custom graph</option></select></label>
+        <label>Seed<input id="seed" value="field-01" maxlength="128" required></label>
+        <label class="grid-field">Width<input id="width" type="number" min="1" max="256" value="16"></label>
+        <label class="grid-field">Height<input id="height" type="number" min="1" max="256" value="12"></label>
+        <label>Mine count<input id="total" type="number" min="0" max="40000" value="30" required></label>
+        <label>Density (%)<input id="density" type="number" min="0" max="100" step="0.1" value="15.6"></label>
+        <label>First click<select id="opening"><option value="halo">Protect neighborhood</option><option value="cell">Protect clicked cell</option><option value="none">No protection</option></select></label>
+        <label>Generator<select id="generator"><option value="uniform">Seeded uniform</option><option value="certified">Certified no-guess</option><option value="custom">Explicit mine layout</option></select></label>
+      </div>
+      <div class="wrap-row grid-field"><label><input id="wrap-x" type="checkbox"> Wrap horizontally</label><label><input id="wrap-y" type="checkbox"> Wrap vertically</label></div>
+      <label class="grid-field">Masked slots <span>Optional row-major IDs, separated by commas</span><input id="mask" placeholder="4, 8, 23"></label>
+      <label id="graph-field" hidden>Graph JSON <span>Zero-based IDs and simple undirected edges</span><textarea id="graph" rows="4" spellcheck="false">{"size":6,"edges":[[0,1],[0,2],[2,3],[3,4],[4,5]]}</textarea></label>
+      <label id="custom-field" hidden>Mine IDs <span>Comma-separated eligible cell IDs</span><input id="mine-ids" placeholder="1, 4"></label>
+      <p id="form-error" role="alert"></p>
+      <button class="primary wide" type="submit">Start field</button>
+    </form>
+  </dialog>
+</body>
+</html>
