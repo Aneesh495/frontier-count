@@ -1,7 +1,7 @@
 import { count } from '../src/count.mjs';
 import { makeTopology } from '../src/topology.mjs';
 import { comparePolicies } from '../src/policy.mjs';
-import { generateCertified } from '../src/certify.mjs';
+import { certifyLayout, generateCertified, verifyCertificate } from '../src/certify.mjs';
 import { verifyForced } from '../src/oracle.mjs';
 
 self.onmessage = ({ data: { type, payload, id } }) => {
@@ -16,6 +16,13 @@ self.onmessage = ({ data: { type, payload, id } }) => {
         break;
       case 'certify':
         output = generateCertified(payload.config, payload.opening);
+        break;
+      case 'custom-proof':
+        output = certifyLayout(payload.config, payload.mines, payload.opening);
+        break;
+      case 'check-certificate':
+        verifyCertificate(payload.config, payload.certificate);
+        output = true;
         break;
       case 'verify':
         output = verifyForced(payload.problem, payload.proof);
