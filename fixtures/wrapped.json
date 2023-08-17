@@ -1,0 +1,63 @@
+{
+  "config": {
+    "topology": {
+      "kind": "rect",
+      "width": 8,
+      "height": 4,
+      "wrap": [
+        true,
+        false
+      ],
+      "mask": [
+        3,
+        4,
+        5,
+        9,
+        17,
+        20,
+        21,
+        22
+      ]
+    },
+    "total": 6,
+    "seed": "split-k",
+    "generator": "uniform",
+    "firstClick": "none"
+  },
+  "reveals": [
+    7,
+    9,
+    11,
+    12,
+    14,
+    19,
+    21
+  ],
+  "forced": 1,
+  "models": "8",
+  "components": [
+    [
+      [
+        3,
+        "8"
+      ],
+      [
+        4,
+        "6"
+      ]
+    ],
+    [
+      [
+        1,
+        "1"
+      ],
+      [
+        2,
+        "1"
+      ]
+    ]
+  ],
+  "off": [
+    1
+  ]
+}
