@@ -34,7 +34,7 @@ export function fits(problem, hidden) {
 
 export function tinyOracle(problem, limit = 20) {
   const size = problem.visible.length;
-  if (size > Math.min(limit, 22)) throw new Error('Oracle board exceeds the exhaustive limit.');
+  if (size > 64) throw new Error('Oracle board exceeds the input limit.');
   const setup = conditions(problem);
   const numerators = new Array(size).fill(0n);
   let models = 0n;
@@ -46,6 +46,7 @@ export function tinyOracle(problem, limit = 20) {
     if (setup.target[id] === -1) unknown.push(id);
     else left -= state[id];
   }
+  if (unknown.length > Math.min(limit, 22)) throw new Error('Oracle board exceeds the exhaustive limit.');
   function visit(index, remaining) {
     if (remaining < 0 || remaining > unknown.length - index) return;
     if (index === unknown.length) {
