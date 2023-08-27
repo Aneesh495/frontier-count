@@ -25,9 +25,16 @@ export function count(problem, options = {}) {
     });
     const prefix = [ONE];
     const suffix = [ONE];
-    for (const part of counts) prefix.push(convolve(prefix.at(-1), part.polynomial, remaining, meter));
+    let storedTerms = counts.reduce((sum, part) =>
+      sum + part.polynomial.size + part.perCell.reduce((n, poly) => n + poly.size, 0), 0);
+    function remember(table, poly) {
+      storedTerms += poly.size;
+      if (storedTerms > meter.maxTerms) throw new Limit('Global table exceeds the term limit.');
+      table.push(poly);
+    }
+    for (const part of counts) remember(prefix, convolve(prefix.at(-1), part.polynomial, remaining, meter));
     for (let i = counts.length - 1; i >= 0; i--) {
-      suffix.push(convolve(suffix.at(-1), counts[i].polynomial, remaining, meter));
+      remember(suffix, convolve(suffix.at(-1), counts[i].polynomial, remaining, meter));
     }
     const frontier = prefix.at(-1);
     const choose = binomials(meter);
@@ -62,19 +69,32 @@ export function count(problem, options = {}) {
     }
 
     const proofs = [];
+    const distinct = new Map();
+    const labels = [];
     const marginals = numerators.map((value, id) => {
-      if (model.visible[id] !== null) return null;
+      if (model.visible[id] !== null) {
+        labels.push(null);
+        return null;
+      }
       const premise = model.fixed[id];
       const numerator = premise === -1 ? value : BigInt(premise) * models;
       const forced = numerator === 0n ? 0 : (numerator === models ? 1 : null);
       if (forced !== null) {
         proofs.push({ id, value: forced, reason: model.reasons[id] ?? { type: 'model-count' } });
       }
-      return {
-        numerator: String(numerator),
-        p: model.prior === 'uniform' ? ratio(numerator, models) : null,
-        forced
-      };
+      if (!distinct.has(numerator)) {
+        distinct.set(numerator, {
+          index: distinct.size,
+          marginal: {
+            numerator: String(numerator),
+            p: model.prior === 'uniform' ? ratio(numerator, models) : null,
+            forced
+          }
+        });
+      }
+      const entry = distinct.get(numerator);
+      labels.push(entry.index);
+      return entry.marginal;
     });
     const details = components.map(({ vars, rows }, i) => ({
       vars, rows: rows.map(({ vars, target, source }) => ({ vars, target, source })),
@@ -88,7 +108,8 @@ export function count(problem, options = {}) {
       offFrontier: off, remaining, frontier: serial(frontier)
     };
     const commitment = digest(JSON.stringify({
-      models: summary.models, numerators: marginals.map(cell => cell?.numerator ?? null),
+      models: summary.models, labels,
+      numerators: [...distinct.values()].map(entry => entry.marginal.numerator),
       components: details.map(component => component.polynomial)
     }));
     return { status: 'exact', prior: model.prior, ...summary, commitment, stats: meter.stats() };
