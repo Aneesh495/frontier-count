@@ -20,7 +20,7 @@ export const DENSITIES = [.10, .22, .37, .64];
 export const PLAN = {
   version: 1, seed: 'frontier-frozen-v1',
   profiles: PROFILES, densities: DENSITIES, randomPerStratum: 500, certifiedPerGeometry: 200,
-  tinyCases: 320, certifiedAttempts: 64,
+  tinyCases: 320, certifiedAttempts: 64, certifiedSubmissionsPerGeometry: 480,
   exactLimits: { maxWork: 800_000, maxMs: 1_500 },
   generationLimits: { attempts: 64, generationMs: 5_000 },
   benchmark: { work: 300_000, ms: 2_000, repetitions: 5 }
@@ -28,10 +28,13 @@ export const PLAN = {
 
 export function randomConfig(profile, density, i) {
   const topology = PROFILES[profile];
-  const size = makeTopology(topology).size;
+  const model = makeTopology(topology);
+  const total = Math.round(model.size * density);
+  const profileRule = ['cell', 'halo', 'none'][i % 3];
+  const canProtectHalo = model.adjacency.some(row => model.size - row.length - 1 >= total);
   return {
-    topology, total: Math.round(size * density), generator: 'uniform',
-    firstClick: ['cell', 'halo', 'none'][i % 3],
+    topology, total, generator: 'uniform',
+    firstClick: profileRule === 'halo' && !canProtectHalo ? 'cell' : profileRule,
     seed: `${PLAN.seed}/uniform/${profile}/${density}/${i}`
   };
 }
@@ -75,7 +78,7 @@ export function randomRun(profile, density, index) {
     trace.push([best.id, best.entry.numerator, result.models, game.status === 'lost' ? 1 : 0]);
   }
   return {
-    profile, density, index, seed: config.seed, trace, unknown,
+    profile, density, index, seed: config.seed, firstClick: config.firstClick, trace, unknown,
     status: unknown ? 'unresolved' : game.status, result: game.fingerprint(),
     ms: performance.now() - started
   };

@@ -342,6 +342,7 @@ function configFromForm() {
       return Number(id);
     });
   }
+  if (kind === 'graph' && $('graph').value.length > MAX_SAVE) throw new Error('Graph JSON exceeds the input limit.');
   const topology = kind === 'graph' ? { ...JSON.parse($('graph').value), kind } : {
     kind, width: Number($('width').value), height: Number($('height').value),
     wrap: [$('wrap-x').checked, $('wrap-y').checked], mask: ids('mask')
@@ -361,7 +362,7 @@ function updateForm(source) {
   try {
     const { size } = makeTopology(configFromForm().topology);
     if (source === 'density') $('total').value = Math.round(Number($('density').value) * size / 100);
-    else $('density').value = (100 * Number($('total').value) / size).toFixed(1);
+    else $('density').value = Math.min(100, Math.max(0, 100 * Number($('total').value) / size)).toFixed(1);
   } catch { /* The submit handler displays validation errors. */ }
 }
 
