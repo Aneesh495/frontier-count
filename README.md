@@ -37,7 +37,7 @@ Open [the local game](http://127.0.0.1:4173). The initial 16 × 12 example opens
 | `make verify` | Verify an existing full bundle against the clean source and independent implementations |
 | `make negative` | Mutate copies of the evidence and test that the actual verifier rejects each one |
 | `make release` | Verify and pack a local source release for the current commit |
-| `make docs` | Regenerate the twelve SVG figures with Graphviz |
+| `make docs` | Regenerate the architecture and decision figures with Graphviz |
 
 Use `EVIDENCE=/path/to/bundle` to point acceptance, verification, release or negative checks at a specific bundle. Use `CERT_INPUT=/path/to/board.json` for a custom board. The same commands run in a clean Git checkout. The source archive also runs `make start`, `make build` and `make count-check`.
 

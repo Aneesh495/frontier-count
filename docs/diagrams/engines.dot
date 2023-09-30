@@ -1,0 +1,18 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Bounded component engines", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  frontier [label="One component"];
+  width [label="Compute min-degree width bound"];
+  dfs [label="Propagating Boolean branches"];
+  eliminate [label="Contract cardinality factor tables"];
+  stats [label="Component and pinned polynomials"];
+  unknown [label="Unknown with resource reason"];
+  frontier -> width;
+  width -> eliminate [label="small scope"];
+  width -> dfs [label="wide scope"];
+  dfs -> stats [label="complete"];
+  eliminate -> stats [label="complete"];
+  dfs -> unknown [label="bound reached"];
+  eliminate -> unknown [label="bound reached"];
+}

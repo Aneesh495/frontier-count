@@ -1,0 +1,17 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Acceptance and independent verification", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  source [label="Clean commit, tree and frozen plan"];
+  runs [label="Real solver and Chromium workloads"];
+  bundle [label="Raw rows, captures and SHA-256 manifest"];
+  verify [label="Independent replay and result checks"];
+  mutate [label="Rehashed semantic mutations"];
+  release [label="Source package and release record"];
+  source -> runs;
+  runs -> bundle;
+  source -> verify [label="trusted input"];
+  bundle -> verify [label="read only"];
+  mutate -> verify [label="must reject"];
+  verify -> release [label="passed"];
+}

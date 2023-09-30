@@ -1,0 +1,18 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="System flow", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  rules [label="Topology and game rules"];
+  state [label="Visible clues and premises"];
+  count [label="Exact component counter"];
+  moves [label="Policy comparison"];
+  board [label="Playable board and replay"];
+  oracle [label="Independent oracle"];
+  rules -> state [label="reveal"];
+  state -> count [label="observation"];
+  count -> moves [label="counts"];
+  rules -> board [label="game state"];
+  moves -> board [label="recommendation"];
+  state -> oracle [label="original evidence", style=dashed];
+  count -> oracle [label="proof claim", style=dashed];
+}

@@ -1,0 +1,20 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Browser runtime", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  controls [label="Pointer, touch and keyboard"];
+  app [label="Replay and play controller"];
+  canvas [label="Culled canvas viewport"];
+  worker [label="Analysis worker"];
+  panel [label="Counting and policy inspector"];
+  cancel [label="Terminate current job"];
+  storage [label="Versioned browser save"];
+  controls -> app [label="actions"];
+  controls -> canvas [label="pan and zoom"];
+  app -> worker [label="visible problem"];
+  worker -> panel [label="exact / unknown / contradiction"];
+  worker -> canvas [label="overlay"];
+  app -> canvas [label="field state"];
+  cancel -> worker [label="terminate"];
+  app -> storage [label="snapshot"];
+}

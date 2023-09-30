@@ -7,7 +7,7 @@
 | Chromium or Chrome | Use a current local binary. The run records its exact version. | Browser runtime and Chrome DevTools Protocol for integration evidence | Chromium BSD-style and bundled notices. Chrome has separate distribution terms. |
 | Browser APIs | Canvas 2D, Pointer Events, ResizeObserver, Web Workers and Web Storage | Requires a current desktop or mobile browser with module workers and modern canvas support | Web platform interfaces. No redistributed implementation. |
 | Git and GNU Make | Available system versions | Source identity, archive and task entry points | GPL family |
-| Graphviz | `make doctor` prints installed version | Rebuilds twelve documentation diagrams. The SVGs ship with the project. | Eclipse Public License 1.0 |
+| Graphviz | `make doctor` prints installed version | Rebuilds thirteen documentation diagrams. The SVGs ship with the project. | Eclipse Public License 1.0 |
 | GitHub Actions | checkout v4, setup-node v4 | Fast optional hosted essential path | MIT. No dependencies vendored. |
 | Fonts and artwork | System sans and monospace | Canvas cells, glyphs and layout use programmatic artwork. No downloaded fonts or assets. | Platform fonts are used through CSS. |
 

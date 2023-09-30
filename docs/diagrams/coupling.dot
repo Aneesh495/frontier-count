@@ -1,0 +1,17 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Global mine budget", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  f1 [label="Component factors F_i(z)"];
+  prefix [label="Prefix and suffix convolution"];
+  free [label="Untouched cells choose(U, R−k)"];
+  weight [label="Sum feasible degree weights"];
+  pin [label="Pinned factor or untouched mine term"];
+  result [label="Exact numerator / model count"];
+  f1 -> prefix;
+  prefix -> weight;
+  free -> weight;
+  prefix -> pin;
+  weight -> result [label="denominator"];
+  pin -> result [label="numerator"];
+}
