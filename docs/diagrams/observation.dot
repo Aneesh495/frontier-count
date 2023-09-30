@@ -1,0 +1,20 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Information boundary", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  secret [label="Hidden layout and seed"];
+  game [label="Game transition"];
+  visible [label="Revealed clue values"];
+  rules [label="Mine total and exclusion"];
+  trusted [label="Explicit trusted premises"];
+  flags [label="Flag markers"];
+  ui [label="Playable board"];
+  solver [label="Solver problem"];
+  secret -> game;
+  game -> visible;
+  visible -> ui;
+  visible -> solver;
+  rules -> solver;
+  trusted -> solver;
+  flags -> ui [label="display and input"];
+}

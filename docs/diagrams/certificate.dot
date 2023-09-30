@@ -1,0 +1,22 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="No-guess generation and verification", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  seed [label="Seeded candidates and attempt cap"];
+  open [label="Apply protected first click"];
+  choose [label="Find forced safe move"];
+  check [label="Independently check opposite assignment"];
+  play [label="Record reveal and flood delta"];
+  success [label="Return completed certificate"];
+  next [label="Try next candidate or retain unresolved"];
+  seed -> open;
+  open -> choose [label="unfinished"];
+  open -> success [label="cleared"];
+  choose -> check [label="candidate move"];
+  choose -> next [label="risk or budget limit"];
+  check -> play [label="proved"];
+  check -> next [label="unproved"];
+  play -> choose [label="unfinished"];
+  play -> success [label="cleared"];
+  next -> seed [label="bounded retry"];
+}

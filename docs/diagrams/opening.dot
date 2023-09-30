@@ -1,0 +1,16 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Conditioning a first reveal", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  input [label="Configuration and first click"];
+  exclusion [label="Compute protected set"];
+  capacity [label="Enough eligible cells?"];
+  reject [label="Report impossible opening"];
+  deal [label="Deal fixed-size subset"];
+  observed [label="Store exclusion as evidence"];
+  input -> exclusion;
+  exclusion -> capacity;
+  capacity -> reject [label="no"];
+  capacity -> deal [label="yes"];
+  deal -> observed;
+}

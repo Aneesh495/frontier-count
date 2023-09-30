@@ -1,0 +1,17 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Independent forced-cell proof", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  observation [label="Original observation and budget"];
+  claim [label="Claimed cell and bit"];
+  base [label="Find a compatible assignment"];
+  opposite [label="Try forcing the opposite bit"];
+  verified [label="Verified when opposite is infeasible"];
+  other [label="Reject a counterexample or report unknown"];
+  observation -> base;
+  base -> opposite [label="feasible"];
+  claim -> opposite [label="opposite pin"];
+  base -> other [label="infeasible / work limit"];
+  opposite -> verified [label="infeasible"];
+  opposite -> other [label="feasible / work limit"];
+}
