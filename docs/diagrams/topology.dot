@@ -3,7 +3,7 @@ digraph {
   node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
   edge [color="#54786c", fontname="Helvetica", fontsize=10];
   grid [label="Rectangle or axial hex offsets"];
-  graph [label="Simple undirected edge list"];
+  custom [label="Simple undirected edge list"];
   mask [label="Wrap axes and apply mask"];
   compact [label="Assign compact eligible IDs"];
   validate [label="Validate symmetry and degree"];
@@ -11,6 +11,6 @@ digraph {
   grid -> mask;
   mask -> compact;
   compact -> validate;
-  graph -> validate;
+  custom -> validate;
   validate -> output;
 }
