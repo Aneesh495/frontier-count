@@ -12,7 +12,7 @@ for (const folder of ['src', 'web', 'tools', 'test']) {
     if (check.status !== 0) throw new Error(check.stderr || 'JavaScript syntax check failed.');
   }
 }
-const tempParent = await mkdir(resolve('scratch'), { recursive: true });
+await mkdir(resolve('scratch'), { recursive: true });
 const stage = await mkdtemp(resolve('scratch/build-'));
 try {
   for (const folder of ['src', 'web', 'fixtures']) await cp(folder, join(stage, folder), { recursive: true });

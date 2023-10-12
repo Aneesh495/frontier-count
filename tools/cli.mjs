@@ -27,7 +27,10 @@ async function main() {
         if (certificate.status === 'certified') verifyCertificate(config, certificate, options);
         result = { config, certificate };
       }
-      if ((result.certificate?.status ?? result.status) === 'unresolved') process.exitCode = 2;
+      const status = result.certificate?.status ?? result.status;
+      if (!['certified', 'requires-risk'].includes(status) || (command === 'certify' && status !== 'certified')) {
+        process.exitCode = 2;
+      }
       break;
     }
     case 'verify-certificate': {

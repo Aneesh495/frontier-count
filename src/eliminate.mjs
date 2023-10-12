@@ -33,6 +33,11 @@ export function eliminate(component, plan, cap, meter) {
   if (component.vars.length * (Math.min(cap, component.vars.length) + 1) > meter.maxTerms) {
     throw new Limit('Elimination marginal table exceeds the term limit.');
   }
+  let storedTerms = 0;
+  for (const { vars } of component.rows) {
+    storedTerms += 2 ** vars.length;
+    if (storedTerms > meter.maxTerms) throw new Limit('Initial factor tables exceed the term limit.');
+  }
   const facts = component.rows.map(({ vars, target }) => {
     const table = new Array(2 ** vars.length).fill(null);
     for (let mask = 0; mask < table.length; mask++) {
@@ -50,9 +55,11 @@ export function eliminate(component, plan, cap, meter) {
 
   function compute(pin) {
     let factors = facts.slice();
+    let stored = storedTerms;
     for (const id of plan.order) {
       const local = factors.filter(factor => factor.vars.includes(id));
       factors = factors.filter(factor => !factor.vars.includes(id));
+      for (const factor of local) stored -= factor.terms ?? factor.table.length;
       const vars = [...new Set(local.flatMap(factor => factor.vars))].filter(cell => cell !== id);
       const projections = local.map(factor => factor.vars.map(cell => cell === id ? -1 : vars.indexOf(cell)));
       const table = new Array(2 ** vars.length).fill(null);
@@ -76,9 +83,12 @@ export function eliminate(component, plan, cap, meter) {
         }
         if (output.size) table[mask] = output;
         terms += output.size;
-        if (terms > meter.maxTerms) throw new Limit('Elimination factor exceeds the term limit.');
+        if (stored + terms + table.length > meter.maxTerms) {
+          throw new Limit('Elimination factors exceed the term limit.');
+        }
       }
-      factors.push({ vars, table });
+      stored += terms + table.length;
+      factors.push({ vars, table, terms: terms + table.length });
     }
     return factors.reduce((product, factor) =>
       factor.table[0] ? convolve(product, factor.table[0], cap, meter) : new Map(), ONE);
