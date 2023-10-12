@@ -72,6 +72,8 @@ export class Game {
       if (generator !== 'custom') throw new Error('Only custom boards accept explicit mines.');
       this.config.mines = this.validateMines(input.mines);
       this.install(this.config.mines);
+    } else if (this.remainingSafe === 0) {
+      this.install(this.topology.cells.map(cell => cell.id));
     }
   }
 

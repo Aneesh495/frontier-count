@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { open, readFile, rename, rm, stat } from 'node:fs/promises';
 
 export const stable = value => JSON.stringify(value, (_, item) => typeof item === 'bigint' ? String(item) : item);
@@ -15,7 +15,7 @@ export async function readJson(file, max) {
 }
 
 export async function writeAtomic(file, data) {
-  const temporary = `${file}.tmp-${process.pid}`;
+  const temporary = `${file}.tmp-${randomUUID()}`;
   try {
     const handle = await open(temporary, 'wx');
     try {
