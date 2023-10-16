@@ -220,7 +220,8 @@ function renderPolicies() {
   const controls = $('policies');
   controls.replaceChildren();
   const active = !['won', 'lost'].includes(game.status) && cursor === liveRecord.moves.length;
-  $('compare').disabled = !active || !result || result.status === 'contradiction';
+  const needsOpening = game.first === null && game.firstClick !== 'none';
+  $('compare').disabled = !active || !result || result.status === 'contradiction' || needsOpening;
   const forced = result?.proofs?.find(proof => proof.value === 0 && !game.flags.has(proof.id));
   $('hint').disabled = !forced || !active || game.first === null;
   const names = { local: 'Local logic', greedy: 'Minimum risk', information: 'Information gain', rollout: 'Rollout', optimal: 'Bounded optimal' };
@@ -245,6 +246,11 @@ function renderPolicies() {
     }
     controls.append(row);
   }
+  if (needsOpening && active) {
+    const footer = document.createElement('p');
+    footer.textContent = 'Choose a protected opening to compare posterior policies.';
+    controls.append(footer);
+  }
   if (policies?.reason || policies?.posterior) {
     const footer = document.createElement('p');
     footer.textContent = policies.reason ?? `${policies.posterior.samples} ${policies.posterior.exhaustive ? 'exhaustive layouts' : 'accepted samples'}. Rollout reports horizon survival.`;
@@ -267,7 +273,9 @@ async function analyzeField() {
     const outcome = await request('count', { problem });
     if (current !== game) return;
     result = outcome;
-    policies = comparePolicies(current.topology, problem, outcome, { quick: true });
+    if (current.first !== null || current.firstClick === 'none') {
+      policies = comparePolicies(current.topology, problem, outcome, { quick: true });
+    }
     renderAnalysis({ exact: 'Exact', unknown: 'Unknown', contradiction: 'Contradiction' }[result.status]);
     renderField();
   } catch (error) {
