@@ -163,7 +163,7 @@ export function aggregateCertified(rows) {
   };
 }
 
-export function tinyRun(index) {
+export function tinyInput(index) {
   const rng = random(`${PLAN.seed}/policy/${index}`);
   const seed = `${PLAN.seed}/tiny/${index}`;
   const kind = index % 3;
@@ -171,8 +171,14 @@ export function tinyRun(index) {
     kind: 'graph', size: 8, edges: [[0, 1], [0, 2], [0, 3], [1, 4], [2, 5], [3, 6], [2, 7], [4, 7]]
   } : { kind: kind ? 'hex' : 'rect', width: 3, height: 3, mask: kind ? [2] : [5] };
   const config = { topology, seed, total: 1 + rng.below(4), firstClick: 'cell' };
+  const opening = rng.below(makeTopology(topology).size);
+  return { config, opening };
+}
+
+export function tinyRun(index) {
+  const { config, opening } = tinyInput(index);
   const game = new Game(config);
-  const opening = rng.below(game.topology.size);
+  const seed = config.seed;
   game.apply({ type: 'reveal', id: opening });
   if (game.status === 'won') return { index, config, opening, terminal: true };
   const problem = game.problem();
@@ -220,12 +226,13 @@ export function performanceRun() {
     })
   });
   const planted = new Set(Array.from({ length: 12 }, (_, id) => id + 15));
-  cases.push(['hard-dense-frontier', { adjacency: dense.adjacency, total: 12,
-    visible: dense.adjacency.map((row, id) => id < 15 ? row.filter(next => planted.has(next)).length : null) }]);
+  const denseProblem = { adjacency: dense.adjacency, total: 12,
+    visible: dense.adjacency.map((row, id) => id < 15 ? row.filter(next => planted.has(next)).length : null) };
+  cases.push(['hard-dense-frontier', denseProblem], ['hard-dense-work-cut', denseProblem, 1_500]);
 
-  return cases.map(([name, problem]) => ({
+  return cases.map(([name, problem, work = PLAN.benchmark.work]) => ({
     name, cells: problem.visible.length, trials: Array.from({ length: PLAN.benchmark.repetitions }, () => {
-      const trial = count(problem, { maxWork: PLAN.benchmark.work, maxMs: PLAN.benchmark.ms });
+      const trial = count(problem, { maxWork: work, maxMs: PLAN.benchmark.ms });
       return { status: trial.status, reason: trial.reason, models: trial.models, work: trial.stats.work, ms: trial.stats.ms,
         methods: trial.components?.map(component => component.method) };
     })

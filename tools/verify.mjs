@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { count } from '../src/count.mjs';
+import { comparePolicies } from '../src/policy.mjs';
 import { Game, replay } from '../src/game.mjs';
 import { deal, random } from '../src/random.mjs';
 import { exclusion } from '../src/topology.mjs';
@@ -11,7 +13,7 @@ import { measure, readRows, sourceIdentity } from './bundle.mjs';
 import { readJson, same } from './io.mjs';
 import { referencePolicy } from './reference.mjs';
 import {
-  PLAN, PROFILES, DENSITIES, randomConfig, certifiedConfig, openingFor,
+  PLAN, PROFILES, DENSITIES, randomConfig, certifiedConfig, openingFor, tinyInput,
   aggregateRandom, aggregateCertified, aggregateTiny, performanceRun
 } from './workloads.mjs';
 
@@ -112,7 +114,8 @@ function verifyCertifiedRow(row, profile, index) {
 }
 
 function verifyTinyRow(row, index) {
-  demand(row.index === index && row.config.seed === `${PLAN.seed}/tiny/${index}`, 'tiny input identity mismatch');
+  const input = tinyInput(index);
+  demand(row.index === index && same(row.config, input.config) && row.opening === input.opening, 'tiny input identity mismatch');
   const game = new Game(row.config);
   game.apply({ type: 'reveal', id: row.opening });
   demand(Boolean(row.terminal) === (game.status === 'won'), 'tiny terminal mismatch');
@@ -123,15 +126,18 @@ function verifyTinyRow(row, index) {
   demand(row.policies.optimal?.wins === reference.wins && row.policies.optimal?.models === reference.worlds &&
     reference.actions[row.policies.optimal.id] === reference.wins, 'tiny optimal policy mismatch');
   const { models, numerators } = tinyOracle(problem);
-  demand(Number(numerators[row.policies.greedy.id]) / Number(models) - row.policies.greedy.risk < 1e-8 &&
+  demand(Math.abs(Number(numerators[row.policies.greedy.id]) / Number(models) - row.policies.greedy.risk) < 1e-8 &&
     numerators.every((n, id) => problem.visible[id] !== null || n >= numerators[row.policies.greedy.id]),
     'tiny greedy policy mismatch');
+  const computed = comparePolicies(game.topology, problem, count(problem), { seed: row.config.seed, maxMs: 3000 });
+  demand(same(row.policies, computed), 'tiny policy comparison output mismatch');
 }
 
 const BROWSER_SCENARIOS = [
   'desktop-startup', 'wrapped-coupling-proof', 'keyboard-flag-and-undo',
   'replay-playback-restart-and-import', 'contradiction-and-cancellation',
-  'custom-map-and-terminal', 'large-field-viewport-culling', 'mobile-touch-zoom-and-resize'
+  'custom-map-and-terminal', 'bounded-policy-comparison', 'certified-ui-play',
+  'large-field-viewport-culling', 'mobile-touch-zoom-and-resize'
 ];
 
 async function checkBrowser(read, directory) {
@@ -139,8 +145,10 @@ async function checkBrowser(read, directory) {
   demand(browser.status === 'passed' && same(browser.results.map(item => item.name), BROWSER_SCENARIOS) &&
     browser.results.every(item => item.status === 'passed'), 'browser scenario coverage mismatch');
   demand(browser.results[1].details.models === '8' && browser.results[1].details.components === '2' &&
-    browser.results[5].details.progress === '100%' && browser.results[6].details.drawn < 2000 &&
-    browser.results[7].details.before * 1.1 < browser.results[7].details.after, 'browser outcome mismatch');
+    browser.results[5].details.progress === '100%' && browser.results[6].details.optimal === .5 &&
+    browser.results[7].details.progress === '100%' && browser.results[8].details.drawn < 2000 &&
+    browser.results[9].details.before * 1.1 < browser.results[9].details.after &&
+    browser.results[9].details.selection.includes('Revealed clue'), 'browser outcome mismatch');
   for (const name of ['desktop', 'wrapped', 'contradiction', 'mobile']) {
     const bytes = await readFile(join(directory, 'browser', `${name}.png`));
     demand(bytes.toString('hex', 0, 8) === '89504e470d0a1a0a' &&
