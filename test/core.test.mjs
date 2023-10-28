@@ -174,6 +174,7 @@ test('expected win accounts for both indistinguishable hidden worlds and flood',
   const result = comparePolicies(game.topology, game.problem());
   assert.equal(result.greedy.risk, .5);
   assert.equal(result.optimal.win, .5);
+  assert.equal(result.rollout.survival, .5);
   assert.equal(result.optimal.models, 2);
   const rng = random('same');
   assert.deepEqual(game.mines, deal(3, 1, [0], rng));

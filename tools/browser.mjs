@@ -260,7 +260,9 @@ export async function browserRun(output, scratchRoot) {
       await until(async () => await text('models') === '2', 'two indistinguishable layouts');
       await click('compare');
       await until(async () => (await text('policies')).includes('Bounded optimal · 50.0%'), 'bounded policy result');
-      return { optimal: .5, display: await text('policies') };
+      const display = await text('policies');
+      assert.match(display, /Rollout · 50\.0%/);
+      return { optimal: .5, rollout: .5, display };
     });
 
     await step('certified-ui-play', async () => {

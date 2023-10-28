@@ -146,6 +146,7 @@ async function checkBrowser(read, directory) {
     browser.results.every(item => item.status === 'passed'), 'browser scenario coverage mismatch');
   demand(browser.results[1].details.models === '8' && browser.results[1].details.components === '2' &&
     browser.results[5].details.progress === '100%' && browser.results[6].details.optimal === .5 &&
+    browser.results[6].details.rollout === .5 &&
     browser.results[7].details.progress === '100%' && browser.results[8].details.drawn < 2000 &&
     browser.results[9].details.before * 1.1 < browser.results[9].details.after &&
     browser.results[9].details.selection.includes('Revealed clue'), 'browser outcome mismatch');
