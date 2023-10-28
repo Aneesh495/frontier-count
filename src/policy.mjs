@@ -145,37 +145,46 @@ function information(topology, visible, worlds, candidates, meter) {
   return best;
 }
 
-function rollout(topology, problem, worlds, candidates, horizon, meter) {
-  let best = null;
-  function advance(visible, support, id, depth) {
-    const { groups } = outcomes(topology, visible, support, id, meter);
+function rollout(topology, problem, training, evaluation, candidates, horizon, meter) {
+  function advance(visible, scored, fit, id, depth) {
+    const { groups } = outcomes(topology, visible, scored, id, meter);
+    const sampled = scored === fit ? groups : outcomes(topology, visible, fit, id, meter).groups;
     let survived = 0;
-    for (const group of groups.values()) {
+    let unsupported = 0;
+    for (const [key, group] of groups) {
       const unknown = group.visible.flatMap((clue, cell) => clue === null ? [cell] : []);
       if (depth === 1 || unknown.length === problem.total) {
         survived += group.worlds.length;
         continue;
       }
+      const usable = sampled.get(key)?.worlds;
+      if (!usable?.length) {
+        unsupported += group.worlds.length;
+        continue;
+      }
       let pick = null;
       let fewest = Infinity;
       for (const candidate of unknown) {
-        meter.tick(group.worlds.length);
-        const losses = group.worlds.reduce((sum, world) => sum + world.hidden[candidate], 0);
+        meter.tick(usable.length);
+        const losses = usable.reduce((sum, world) => sum + world.hidden[candidate], 0);
         if (losses < fewest) {
           pick = candidate;
           fewest = losses;
         }
         if (!fewest) break;
       }
-      if (pick !== null) survived += advance(group.visible, group.worlds, pick, depth - 1);
+      const branch = advance(group.visible, group.worlds, usable, pick, depth - 1);
+      survived += branch.survived;
+      unsupported += branch.unsupported;
     }
-    return survived;
+    return { survived, unsupported };
   }
-  for (const candidate of candidates) {
-    const survived = advance(problem.visible, worlds, candidate.id, horizon);
-    if (!best || survived > best.survived) best = { id: candidate.id, survived, horizon };
+  let best = null;
+  for (const { id } of candidates) {
+    const result = advance(problem.visible, training, training, id, horizon);
+    if (!best || result.survived > best.trainingSurvived) best = { id, trainingSurvived: result.survived };
   }
-  return best;
+  return { ...best, ...advance(problem.visible, evaluation, training, best.id, horizon) };
 }
 
 export function comparePolicies(topology, problem, solved = count(problem), limits = {}) {
@@ -230,16 +239,21 @@ export function comparePolicies(topology, problem, solved = count(problem), limi
     const shortlist = candidates.slice(0, exhaustive ? 64 : 8);
     const info = information(topology, problem.visible, worlds, shortlist, meter);
     response.information = { ...info, kind, searched: shortlist.length };
-    const rng = random(limits.seed ?? 'rollout-v1');
-    // Common resamples improve paired comparisons, but the rollout remains a sample-trained policy.
-    const training = exhaustive ? Array.from({ length: Math.min(48, worlds.length * 2) },
-      () => worlds[rng.below(worlds.length)]) : worlds;
-    const horizon = Math.min(limits.horizon ?? 3, 5);
-    const result = rollout(topology, problem, training, shortlist.slice(0, 5), horizon, meter);
-    response.rollout = {
-      id: result.id, horizon, survival: result.survived / training.length,
-      samples: training.length, kind: 'sample heuristic'
-    };
+    if (exhaustive || worlds.length >= 8) {
+      const rng = random(limits.seed ?? 'rollout-v1');
+      const midpoint = Math.floor(worlds.length / 2);
+      const training = exhaustive ? Array.from({ length: Math.min(48, worlds.length * 2) },
+        () => worlds[rng.below(worlds.length)]) : worlds.slice(0, midpoint);
+      const evaluation = exhaustive ? worlds : worlds.slice(midpoint);
+      const horizon = Math.min(limits.horizon ?? 3, 5);
+      const result = rollout(topology, problem, training, evaluation, shortlist.slice(0, 5), horizon, meter);
+      response.rollout = {
+        id: result.id, horizon, survival: result.survived / evaluation.length,
+        unsupported: result.unsupported, samples: evaluation.length, trainingSamples: training.length,
+        interval: exhaustive ? null : wilson(result.survived, evaluation.length),
+        kind: exhaustive ? 'sample-trained, exhaustively scored' : 'sample-trained, held-out score'
+      };
+    }
     if (exhaustive && candidates.length <= (limits.optimalCells ?? 12)) {
       response.optimal = { ...optimal(topology, problem, worlds, candidates.map(item => item.id), meter), kind: 'exact' };
     }
