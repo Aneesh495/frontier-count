@@ -223,16 +223,20 @@ export function comparePolicies(topology, problem, solved = count(problem), limi
     response.posterior = { samples: worlds.length, attempted, exhaustive };
     if (!worlds.length) return { ...response, reason: 'No feasible samples within the draw limit.' };
     const kind = exhaustive ? 'exact support' : 'sampled';
-    for (const candidate of candidates) {
-      meter.tick(worlds.length);
-      candidate.losses = worlds.reduce((sum, world) => sum + world.hidden[candidate.id], 0);
-    }
-    if (!response.greedy) {
+    const midpoint = Math.floor(worlds.length / 2);
+    const proposals = exhaustive ? worlds : worlds.slice(0, midpoint);
+    const validation = exhaustive ? worlds : worlds.slice(midpoint);
+    if (!response.greedy && (exhaustive || worlds.length >= 8)) {
+      for (const candidate of candidates) {
+        meter.tick(proposals.length);
+        candidate.losses = proposals.reduce((sum, world) => sum + world.hidden[candidate.id], 0);
+      }
       candidates.sort((a, b) => a.losses - b.losses || a.id - b.id);
-      const { id, losses } = candidates[0];
+      const { id } = candidates[0];
+      const losses = validation.reduce((sum, world) => sum + world.hidden[id], 0);
       response.greedy = {
-        id, risk: losses / worlds.length, kind,
-        interval: exhaustive ? null : wilson(losses, worlds.length)
+        id, risk: losses / validation.length, kind, samples: validation.length,
+        interval: exhaustive ? null : wilson(losses, validation.length)
       };
     }
 
@@ -241,10 +245,9 @@ export function comparePolicies(topology, problem, solved = count(problem), limi
     response.information = { ...info, kind, searched: shortlist.length };
     if (exhaustive || worlds.length >= 8) {
       const rng = random(limits.seed ?? 'rollout-v1');
-      const midpoint = Math.floor(worlds.length / 2);
       const training = exhaustive ? Array.from({ length: Math.min(48, worlds.length * 2) },
-        () => worlds[rng.below(worlds.length)]) : worlds.slice(0, midpoint);
-      const evaluation = exhaustive ? worlds : worlds.slice(midpoint);
+        () => worlds[rng.below(worlds.length)]) : proposals;
+      const evaluation = validation;
       const horizon = Math.min(limits.horizon ?? 3, 5);
       const result = rollout(topology, problem, training, evaluation, shortlist.slice(0, 5), horizon, meter);
       response.rollout = {
