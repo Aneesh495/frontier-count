@@ -304,7 +304,10 @@ async function action(move) {
     const branch = cursor < liveRecord.moves.length;
     liveRecord = current.record();
     cursor = liveRecord.moves.length;
-    toast = branch ? 'Education branch saved.' : certificate ? `Certified in ${certificate.attempts} attempts.` : '';
+    const generation = certificate?.fallback
+      ? `Certified after ${certificate.attempts} seed draws and ${certificate.fallback.visited} fallback layouts.`
+      : certificate ? `Certified in ${certificate.attempts} attempts.` : '';
+    toast = branch ? 'Education branch saved.' : generation;
     saveSoon();
     refresh();
   } catch (error) {

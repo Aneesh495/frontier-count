@@ -3,6 +3,7 @@ import { exclusion, integer } from './topology.mjs';
 import { count } from './count.mjs';
 import { fits, verifyForced } from './oracle.mjs';
 import { deal, random } from './random.mjs';
+import { fallbackSpace, seededCandidate } from './layouts.mjs';
 
 function validationGame(config, mines) {
   const game = new Game({ ...config, generator: 'custom', mines });
@@ -83,17 +84,35 @@ export function generateCertified(config, opening, options = {}) {
   const attempts = integer(options.attempts ?? 64, 1, 2_000, 'Attempt cap');
   if (model.firstClick === 'none') throw new Error('Choose a protected opening.');
   if (model.total > model.topology.size - excluded.length) throw new Error('Too many mines for this opening.');
-  const end = performance.now() + (options.generationMs ?? 5_000);
+  const end = performance.now() + integer(options.generationMs ?? 5_000, 1, 120_000, 'Generation time limit in ms');
+  const active = () => performance.now() < end && !options.signal?.aborted;
+  const tryLayout = mines => certifyLayout(config, mines, opening, {
+    ...options, certMs: Math.max(1, end - performance.now())
+  });
   const failures = {};
   let attempted = 0;
-  for (; attempted < attempts && performance.now() < end && !options.signal?.aborted; attempted++) {
-    const rng = random(JSON.stringify([model.seed, 'certified-v1', attempted]));
-    const mines = deal(model.topology.size, model.total, excluded, rng);
-    const certificate = certifyLayout(config, mines, opening, { ...options, certMs: Math.max(1, end - performance.now()) });
-    if (certificate.status === 'certified') return { ...certificate, attempts: attempted + 1, failures };
-    failures[certificate.status] = (failures[certificate.status] ?? 0) + 1;
+  for (; attempted < attempts && active(); attempted++) {
+    const result = tryLayout(seededCandidate(model, excluded, attempted));
+    if (result.status === 'certified') return { ...result, attempts: attempted + 1, failures };
+    failures[result.status] = (failures[result.status] ?? 0) + 1;
   }
-  return { status: 'unresolved', attempts: attempted, failures, reason: 'No certificate found within the declared limits.' };
+
+  const space = attempted === attempts && active() ? fallbackSpace(model, excluded, options.fallbackLayouts) : null;
+  let fallback;
+  if (space) {
+    fallback = { version: 1, layouts: space.layouts, visited: 0, failures: {} };
+    for (const mines of space.candidates()) {
+      if (!active()) break;
+      fallback.visited++;
+      const result = tryLayout(mines);
+      if (result.status === 'certified') return { ...result, attempts: attempted, failures, fallback };
+      fallback.failures[result.status] = (fallback.failures[result.status] ?? 0) + 1;
+    }
+  }
+  const reason = fallback?.visited === space?.layouts && fallback?.visited
+    ? 'Every layout in the bounded fallback was visited. No no-guess path was verified.'
+    : 'No certificate found within the declared limits.';
+  return { status: 'unresolved', attempts: attempted, failures, ...(fallback && { fallback }), reason };
 }
 
 export function synthesizeAmbiguous(config, opening, options = {}) {

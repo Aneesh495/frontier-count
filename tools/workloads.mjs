@@ -4,6 +4,7 @@ import { count } from '../src/count.mjs';
 import { generateCertified, verifyCertificate } from '../src/certify.mjs';
 import { comparePolicies, wilson } from '../src/policy.mjs';
 import { random } from '../src/random.mjs';
+import { FALLBACK_LAYOUTS } from '../src/layouts.mjs';
 import { referencePolicy } from './reference.mjs';
 
 export const PROFILES = {
@@ -18,11 +19,11 @@ export const PROFILES = {
 };
 export const DENSITIES = [.10, .22, .37, .64];
 export const PLAN = {
-  version: 1, seed: 'frontier-frozen-v1',
+  version: 2, seed: 'frontier-frozen-v1',
   profiles: PROFILES, densities: DENSITIES, randomPerStratum: 500, certifiedPerGeometry: 200,
   tinyCases: 320, certifiedAttempts: 64, certifiedSubmissionsPerGeometry: 480,
   exactLimits: { maxWork: 800_000, maxMs: 1_500 },
-  generationLimits: { attempts: 64, generationMs: 5_000 },
+  generationLimits: { attempts: 64, generationMs: 5_000, fallbackLayouts: FALLBACK_LAYOUTS },
   benchmark: { work: 300_000, ms: 2_000, repetitions: 5 }
 };
 
@@ -156,6 +157,8 @@ export function aggregateCertified(rows) {
     attempted: rows.length, completed: rows.length - unresolved.length,
     unresolved: unresolved.map(({ profile, index, seed, certificate }) => ({ profile, index, seed, certificate })),
     attempts: rows.reduce((sum, row) => sum + row.certificate.attempts, 0),
+    fallbackBoards: rows.filter(row => row.status === 'certified' && row.certificate.fallback).length,
+    fallbackLayouts: rows.reduce((sum, row) => sum + (row.certificate.fallback?.visited ?? 0), 0),
     decisions: rows.reduce((sum, row) => sum + (row.certificate.path?.length ?? 0), 0),
     guesses: 0, unknownMoves: unresolved.length, risk: 'protected opening and independently proved safe moves',
     calibration: 'unsupported under rejection-filtered placement',
