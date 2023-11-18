@@ -4,8 +4,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { count } from '../src/count.mjs';
 import { comparePolicies } from '../src/policy.mjs';
-import { Game, replay } from '../src/game.mjs';
-import { deal, random } from '../src/random.mjs';
+import { Game, configure, replay } from '../src/game.mjs';
+import { certifiedCandidate } from '../src/layouts.mjs';
 import { exclusion } from '../src/topology.mjs';
 import { tinyOracle, verifyForced } from '../src/oracle.mjs';
 import { verifyCertificate } from '../src/certify.mjs';
@@ -104,8 +104,15 @@ function verifyCertifiedRow(row, profile, index) {
   if (row.status === 'certified') {
     demand(row.certificate.attempts >= 1 && row.certificate.opening === row.opening, 'certificate opening input mismatch');
     const conditioned = exclusion(game.topology, game.firstClick, row.opening);
-    const candidate = deal(game.topology.size, game.total, conditioned,
-      random(JSON.stringify([game.seed, 'certified-v1', row.certificate.attempts - 1])));
+    const candidate = certifiedCandidate(configure(config), conditioned, row.certificate);
+    const failed = Object.values(row.certificate.failures).reduce((sum, n) => sum + n, 0);
+    if (row.certificate.fallback) {
+      const { visited, failures } = row.certificate.fallback;
+      demand(row.certificate.attempts === PLAN.certifiedAttempts && failed === PLAN.certifiedAttempts &&
+        Object.values(failures).reduce((sum, n) => sum + n, 0) === visited - 1, 'certificate fallback coverage mismatch');
+    } else {
+      demand(failed + 1 === row.certificate.attempts, 'certificate seeded attempt coverage mismatch');
+    }
     demand(same(candidate, row.certificate.mines), 'certificate seeded candidate mismatch');
     verifyCertificate(config, row.certificate);
     for (const move of row.certificate.path) game.apply({ type: 'reveal', id: move.id }, row.certificate);
