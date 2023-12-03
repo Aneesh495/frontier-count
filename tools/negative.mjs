@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { manifest, readRows } from './bundle.mjs';
 import { readJson, writeJson, writeAtomic, stable } from './io.mjs';
-import { aggregateRandom } from './workloads.mjs';
+import { aggregateCertified, aggregateRandom } from './workloads.mjs';
 
 const bundle = resolve(process.argv[2] ?? 'evidence/full');
 const output = resolve(process.argv[3] ?? 'evidence/negative.json');
@@ -40,6 +40,16 @@ const cases = [
       play[1] = play[1] === '0' ? '1' : '0';
       await writeAtomic(join(dir, 'random.jsonl'), rows.map(stable).join('\n') + '\n');
       await writeJson(join(dir, 'random-summary.json'), aggregateRandom(rows));
+    }
+  },
+  {
+    name: 'fallback-index-forgery', match: /Invalid fallback candidate identity/,
+    change: async ({ dir }) => {
+      const rows = await readRows(dir, 'certified.jsonl');
+      const { fallback } = rows.find(row => row.certificate.fallback).certificate;
+      fallback.visited = fallback.layouts + 1;
+      await writeAtomic(join(dir, 'certified.jsonl'), rows.map(stable).join('\n') + '\n');
+      await writeJson(join(dir, 'certified-summary.json'), aggregateCertified(rows));
     }
   },
   {

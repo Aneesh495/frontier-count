@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { certifyLayout, synthesizeAmbiguous } from '../src/certify.mjs';
 import { manifest, sourceIdentity } from './bundle.mjs';
 import { wrappedDemo } from './demo.mjs';
+import { recoverCertifiedInputs } from './recovery.mjs';
 import { browserRun } from './browser.mjs';
 import { readJson, stable, writeAtomic, writeJson } from './io.mjs';
 import {
@@ -90,6 +91,10 @@ async function main() {
       }
       await writeRows('certified.jsonl', rows);
       await writeJson(join(directory, 'certified-summary.json'), aggregateCertified(rows));
+    });
+
+    if (full) await run('recovery', async () => {
+      await writeJson(join(directory, 'recovery.json'), recoverCertifiedInputs());
     });
 
     await run('policy', async () => {
