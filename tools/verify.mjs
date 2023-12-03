@@ -12,6 +12,7 @@ import { verifyCertificate } from '../src/certify.mjs';
 import { measure, readRows, sourceIdentity } from './bundle.mjs';
 import { readJson, same } from './io.mjs';
 import { referencePolicy } from './reference.mjs';
+import { recoverCertifiedInputs } from './recovery.mjs';
 import {
   PLAN, PROFILES, DENSITIES, randomConfig, certifiedConfig, openingFor, tinyInput,
   aggregateRandom, aggregateCertified, aggregateTiny, performanceRun
@@ -154,7 +155,7 @@ async function checkBrowser(read, directory) {
   demand(browser.results[1].details.models === '8' && browser.results[1].details.components === '2' &&
     browser.results[5].details.progress === '100%' && browser.results[6].details.optimal === .5 &&
     browser.results[6].details.rollout === .5 &&
-    browser.results[7].details.progress === '100%' && browser.results[8].details.drawn < 2000 &&
+    browser.results[7].details.progress === '100%' && browser.results[7].details.fallback === true && browser.results[8].details.drawn < 2000 &&
     browser.results[9].details.before * 1.1 < browser.results[9].details.after &&
     browser.results[9].details.selection.includes('Revealed clue'), 'browser outcome mismatch');
   for (const name of ['desktop', 'wrapped', 'contradiction', 'mobile']) {
@@ -176,7 +177,8 @@ export async function verifyBundle(directory, { allowPilot = false } = {}) {
   const full = metadata.mode === 'full';
   demand((full || (allowPilot && metadata.mode === 'pilot')) && metadata.status === 'passed' &&
     same(metadata.plan, PLAN) && same(metadata.source, manifest.source), 'run identity or acceptance profile mismatch');
-  const phases = ['test', 'demo', 'random', 'certified', 'policy', 'performance', ...(full ? ['browser'] : [])];
+  const phases = ['test', 'demo', 'random', 'certified', ...(full ? ['recovery'] : []),
+    'policy', 'performance', ...(full ? ['browser'] : [])];
   demand(same(Object.keys(metadata.phases), phases) &&
     phases.every(p => metadata.phases[p].exit === 0 && metadata.phases[p].elapsedMs >= 0), 'acceptance phase coverage mismatch');
 
@@ -215,6 +217,15 @@ export async function verifyBundle(directory, { allowPilot = false } = {}) {
     }
   }
 
+  const recovery = full ? await read('recovery.json') : null;
+  if (recovery) {
+    demand(same(recovery, recoverCertifiedInputs()), 'certified recovery evidence mismatch');
+    for (const { profile, index, seed, opening, recovered: certificate, result } of recovery.rows) {
+      verifyCertifiedRow({ profile, index, seed, opening, certificate, result,
+        status: certificate.status, ms: 0 }, profile, index);
+    }
+  }
+
   const policyRows = await readRows(directory, 'policy.jsonl');
   demand(policyRows.length === (full ? PLAN.tinyCases : 36), 'tiny policy coverage mismatch');
   demand(same(aggregateTiny(policyRows), await read('policy-summary.json')), 'tiny semantic rollup mismatch');
@@ -229,7 +240,7 @@ export async function verifyBundle(directory, { allowPilot = false } = {}) {
   return {
     verified: true, source: actual, run: metadata.run, mode: metadata.mode, random: randomRows.length,
     certificates: certifiedSummary.completed, unresolvedCertificates: certifiedSummary.unresolved.length,
-    tiny: policyRows.length, browser: full ? BROWSER_SCENARIOS.length : 0, ms: performance.now() - started
+    tiny: policyRows.length, recoveredCertificates: recovery?.recovered ?? 0, browser: full ? BROWSER_SCENARIOS.length : 0, ms: performance.now() - started
   };
 }
 
