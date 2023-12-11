@@ -7,7 +7,7 @@ digraph {
   bundle [label="Raw rows, captures and SHA-256 manifest"];
   verify [label="Independent replay and result checks"];
   mutate [label="Rehashed semantic mutations"];
-  release [label="Source package and release record"];
+  release [label="GitHub release and evidence asset"];
   source -> runs;
   runs -> bundle;
   source -> verify [label="trusted input"];
