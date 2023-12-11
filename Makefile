@@ -5,6 +5,9 @@ INPUT ?=
 CERT_INPUT ?= fixtures/graph-no-guess.json
 OUTPUT ?=
 NEGATIVE_OUTPUT ?= evidence/negative.json
+RELEASE_RUN ?=
+RELEASE_NOTES ?=
+RELEASE_ASSET ?=
 
 .PHONY: bootstrap doctor build test start demo count-check benchmark bench certify-board ambiguous replay browser acceptance verify negative docs release
 
@@ -60,5 +63,5 @@ negative:
 docs:
 	@for path in docs/diagrams/*.dot; do dot -Tsvg "$$path" -o "$${path%.dot}.svg" || exit; done
 
-release: verify
-	$(NODE) tools/release.mjs "$(EVIDENCE)" $(if $(OUTPUT),"$(OUTPUT)")
+release:
+	$(NODE) tools/release.mjs "$(RELEASE_RUN)" "$(RELEASE_NOTES)" $(if $(RELEASE_ASSET),"$(RELEASE_ASSET)")

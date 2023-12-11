@@ -62,8 +62,8 @@
 <!-- release -->
 <g id="node6" class="node">
 <title>release</title>
-<path fill="#e7f1ec" stroke="#527169" d="M423.41,-36C423.41,-36 213.5,-36 213.5,-36 207.5,-36 201.5,-30 201.5,-24 201.5,-24 201.5,-12 201.5,-12 201.5,-6 207.5,0 213.5,0 213.5,0 423.41,0 423.41,0 429.41,0 435.41,-6 435.41,-12 435.41,-12 435.41,-24 435.41,-24 435.41,-30 429.41,-36 423.41,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="318.46" y="-12.2" font-family="Helvetica,sans-Serif" font-size="14.00">Source package and release record</text>
+<path fill="#e7f1ec" stroke="#527169" d="M421.91,-36C421.91,-36 215,-36 215,-36 209,-36 203,-30 203,-24 203,-24 203,-12 203,-12 203,-6 209,0 215,0 215,0 421.91,0 421.91,0 427.91,0 433.91,-6 433.91,-12 433.91,-12 433.91,-24 433.91,-24 433.91,-30 427.91,-36 421.91,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="318.46" y="-12.2" font-family="Helvetica,sans-Serif" font-size="14.00">GitHub release and evidence asset</text>
 </g>
 <!-- verify&#45;&gt;release -->
 <g id="edge6" class="edge">

@@ -99,6 +99,9 @@ export async function browserRun(output, scratchRoot) {
       '--disable-default-apps', '--disable-breakpad', '--remote-debugging-port=0',
       `--user-data-dir=${scratch}`, 'about:blank'
     ];
+    if (process.env.CI === 'true' && process.env.FRONTIER_CHROME_NO_SANDBOX === '1') {
+      chromeArgs.unshift('--no-sandbox');
+    }
     chrome = spawn(binary, chromeArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
     chrome.stderr.on('data', bytes => { chromeLog = (chromeLog + bytes).slice(-20_000); });
     const endpoint = await until(async () => {

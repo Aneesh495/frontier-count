@@ -16,7 +16,7 @@ The core `Game` handles the hidden placement. A solver problem contains `adjacen
 
 The first-click rule is `none`, `cell`, or `halo`. The latter protects the cell and its actual neighbors. The uniform prior uses partial Fisher-Yates on eligible cells with rejection for bounded draws. Exact weights use the model of independent uniform draws and uniform fixed-size subsets. The seeded 32-bit stream provides reproducibility. The distribution across all possible seed strings is not a proof of perfect physical randomness or exhaustive support for every large board.
 
-`custom` uses supplied distinct mine IDs. `certified` runs bounded rejection over seeded candidates and accepts only a board with a verified protected-opening path. Both expose structural counts under the unfiltered constraint system. No calibrated marginal probabilities are supplied for either selection rule. A logical certificate over the broader unfiltered support also applies to every surviving filtered candidate.
+`custom` uses supplied distinct mine IDs. `certified` runs bounded rejection over seeded candidates. If the board has at most 24 cells and the conditioned placement space contains at most 2,048 layouts, it can check the complete space in deterministic seeded order within the remaining time budget. Both passes require a verified protected-opening path. Both expose structural counts under the unfiltered constraint system. No calibrated marginal probabilities are supplied for either selection rule. A logical certificate over the broader unfiltered support also applies to every surviving filtered candidate.
 
 ## Counting
 
