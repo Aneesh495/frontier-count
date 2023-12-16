@@ -127,7 +127,16 @@ export async function browserRun(output, scratchRoot) {
       if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description ?? reply.exceptionDetails.text);
       return reply.result.value;
     }
-    const text = id => evaluate(`document.getElementById(${JSON.stringify(id)}).textContent`);
+    async function readPage(expression) {
+      try {
+        return await evaluate(expression);
+      } catch (error) {
+        if (/execution context was destroyed|cannot find context/i.test(error.message)) return undefined;
+        throw error;
+      }
+    }
+    const text = async id =>
+      await readPage(`document.getElementById(${JSON.stringify(id)})?.textContent`) ?? '';
     const click = id => evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
     const state = value => until(async () => await text('analysis-state') === value, value);
     async function key(key, code, virtual) {
@@ -198,8 +207,12 @@ export async function browserRun(output, scratchRoot) {
       await until(async () => await text('status') === 'Replay imported.', 'imported recorded run');
       assert.equal(await text('position'), '8 / 8');
       await delay(120);
+      const originalDocument = await evaluate('performance.timeOrigin');
       await send('Page.reload');
-      await until(async () => await text('position') === '8 / 8', 'reloaded saved game');
+      await until(async () => {
+        const documentStarted = await readPage('performance.timeOrigin');
+        return documentStarted && documentStarted !== originalDocument && await text('position') === '8 / 8';
+      }, 'reloaded saved game');
       return { position: await text('position'), renderState: await text('status') };
     });
 

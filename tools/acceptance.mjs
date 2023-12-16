@@ -113,6 +113,7 @@ async function main() {
   } catch (error) {
     metadata.status = 'failed';
     metadata.error = error.message;
+    console.error(error.message);
     process.exitCode = 1;
   } finally {
     metadata.finished = new Date().toISOString();
