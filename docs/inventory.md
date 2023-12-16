@@ -2,7 +2,7 @@
 
 | Item | Version or scope | Use and limits | License or attribution |
 | --- | --- | --- | --- |
-| Project source | 0.1.1 | Original rules, graph normalization, exact arithmetic, independent checking, policies, UI, evidence and test workloads | See `LICENSE` |
+| Project source | 0.1.2 | Original rules, graph normalization, exact arithmetic, independent checking, policies, UI, evidence and test workloads | See `LICENSE` |
 | Node.js | 22 or later | ES modules, BigInt, tests, filesystem, HTTP, WebSocket and process control | MIT and bundled third-party notices |
 | Chromium or Chrome | Use a current local binary. The run records its exact version. | Browser runtime and Chrome DevTools Protocol for integration evidence | Chromium BSD-style and bundled notices. Chrome has separate distribution terms. |
 | Browser APIs | Canvas 2D, Pointer Events, ResizeObserver, Web Workers and Web Storage | Requires a current desktop or mobile browser with module workers and modern canvas support | Web platform interfaces. No redistributed implementation. |
