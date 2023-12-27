@@ -157,6 +157,7 @@ async function checkBrowser(read, directory) {
     browser.results[6].details.rollout === .5 &&
     browser.results[7].details.progress === '100%' && browser.results[7].details.fallback === true && browser.results[8].details.drawn < 2000 &&
     browser.results[9].details.before * 1.1 < browser.results[9].details.after &&
+    Math.abs(browser.results[9].details.before - browser.results[9].details.refit) < .002 &&
     browser.results[9].details.selection.includes('Revealed clue'), 'browser outcome mismatch');
   for (const name of ['desktop', 'wrapped', 'contradiction', 'mobile']) {
     const bytes = await readFile(join(directory, 'browser', `${name}.png`));
