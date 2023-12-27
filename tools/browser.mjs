@@ -348,13 +348,23 @@ export async function browserRun(output, scratchRoot) {
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
       await click('demo');
       await until(async () => await text('models') === '8', 'wrapped demo on mobile');
-      const position = await evaluate(`(() => {
-        const r = document.querySelector('canvas').getBoundingClientRect();
-        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-      })()`);
+      const fitFrame = label => until(async () => {
+        const frame = await evaluate(`(() => {
+          const canvas = document.querySelector('canvas');
+          const r = canvas.getBoundingClientRect();
+          return {
+            x: r.x + r.width / 2, y: r.y + r.height / 2,
+            width: r.width, backingWidth: canvas.width, viewportWidth: innerWidth,
+            drawn: Number(canvas.dataset.drawn), scale: Number(canvas.dataset.scale),
+            expected: Math.min(1.45, (r.width - 28) / (8 * 34), (r.height - 28) / (4 * 34))
+          };
+        })()`);
+        return frame.viewportWidth === 390 && frame.backingWidth === Math.round(frame.width) &&
+          frame.drawn === 24 && Math.abs(frame.scale - frame.expected) < .002 ? frame : null;
+      }, label);
+      await click('fit');
+      const { scale: before, x, y } = await fitFrame('mobile fit before touch');
       const scale = () => evaluate('Number(document.querySelector("canvas").dataset.scale)');
-      const before = await scale();
-      const { x, y } = position;
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x - 20, y, id: 0 },
         { x: x + 20, y, id: 1 }] });
       await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 60, y, id: 0 },
@@ -364,7 +374,8 @@ export async function browserRun(output, scratchRoot) {
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
       const after = await scale();
       await click('fit');
-      await until(async () => Math.abs(await scale() - before) < .01, 'fit after touch');
+      const { scale: refit } = await fitFrame('fit after touch');
+      assert.ok(Math.abs(refit - before) < .002, 'Fit should restore the measured mobile scale.');
       const image = await screenshot('mobile.png');
       const target = await evaluate(`(() => {
         const canvas = document.querySelector('canvas');
@@ -378,7 +389,7 @@ export async function browserRun(output, scratchRoot) {
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...target, id: 0 }] });
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await until(async () => (await text('selection')).includes('Revealed clue'), 'touch revealed the rendered forced cell');
-      return { before, after, viewport: [390, 844], selection: await text('selection'), screenshot: image };
+      return { before, after, refit, viewport: [390, 844], selection: await text('selection'), screenshot: image };
     });
     assert.deepEqual(connection.exceptions, []);
     const report = { status: 'passed', browser, url, elapsedMs: performance.now() - started, results };
