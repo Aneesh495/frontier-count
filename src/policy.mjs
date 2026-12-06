@@ -2,7 +2,7 @@ import { count } from './count.mjs';
 import { budget, Limit } from './constraints.mjs';
 import { deal, random } from './random.mjs';
 import { fits } from './oracle.mjs';
-import { exposure, mineClues } from './game.mjs';
+import { exposure, mineClues } from './reveal.mjs';
 import { ratio } from './polynomial.mjs';
 
 export function wilson(successes, samples) {

@@ -189,3 +189,18 @@ test('reveal, flag, rollback and reload preserve the public state', () => {
   assert.equal(replay(game.record(), 1).status, 'ready');
   assert.ok(replay(game.record(), 1).flags.has(0));
 });
+
+test('the game and replay reject fabricated no-guess paths before installing a placement', () => {
+  const config = { topology: { kind: 'graph', size: 4, edges: [[0, 1], [1, 2], [2, 3]] },
+    total: 1, firstClick: 'halo', generator: 'certified', seed: 'boundary' };
+  const certificate = certifyLayout(config, [3], 0);
+  const forged = structuredClone(certificate);
+  forged.path[0].added.pop();
+  const game = new Game(config);
+  assert.throws(() => game.apply({ type: 'reveal', id: 0 }, forged), /observation mismatch/);
+  assert.equal(game.status, 'ready');
+  assert.equal(game.mines, null);
+  assert.equal(game.moves.length, 0);
+  game.apply({ type: 'reveal', id: 0 }, certificate);
+  assert.throws(() => replay({ ...game.record(), certificate: forged }), /observation mismatch/);
+});
