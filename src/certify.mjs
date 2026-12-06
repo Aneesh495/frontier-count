@@ -49,6 +49,7 @@ export function verifyCertificate(config, certificate, options = {}) {
     throw new Error('Invalid certificate shape.');
   }
   const game = validationGame(config, certificate.mines);
+  const end = performance.now() + (options.certMs ?? 5_000);
   integer(certificate.opening, 0, game.topology.size - 1, 'Certificate opening');
   if (!certificate.path.length || certificate.path.length > game.topology.size ||
       game.firstClick === 'none' || certificate.path[0].id !== certificate.opening ||
@@ -57,6 +58,7 @@ export function verifyCertificate(config, certificate, options = {}) {
     throw new Error('Invalid protected opening or path length.');
   }
   for (let index = 0; index < certificate.path.length; index++) {
+    if (performance.now() > end || options.signal?.aborted) throw new Error('Certificate verification budget exhausted.');
     const { id, added } = certificate.path[index];
     if (game.status === 'won') throw new Error('Certificate has actions after completion.');
     if (index) {
@@ -96,7 +98,9 @@ export function generateCertified(config, opening, options = {}) {
 
 export function synthesizeAmbiguous(config, opening, options = {}) {
   const model = configure(config);
+  if (model.firstClick === 'none') throw new Error('Ambiguity synthesis requires a protected opening.');
   const excluded = exclusion(model.topology, model.firstClick, opening);
+  if (model.total > model.topology.size - excluded.length) throw new Error('Too many mines for this opening.');
   const attempts = integer(options.attempts ?? 128, 1, 2_000, 'Attempt cap');
   const end = performance.now() + (options.generationMs ?? 5_000);
   let attempted = 0;

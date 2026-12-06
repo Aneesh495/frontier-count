@@ -1,10 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { readBounded, sha256, writeJson } from './io.mjs';
 
 export const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 export function sourceIdentity(clean = true) {
+  const stamp = JSON.parse(readFileSync(new URL('../.source-identity', import.meta.url), 'utf8'));
+  if (/^[0-9a-f]{40,64}$/.test(stamp.commit) && /^[0-9a-f]{40,64}$/.test(stamp.tree)) {
+    if (clean) throw new Error('Decisive evidence requires a clean Git checkout.');
+    return { ...stamp, archive: true };
+  }
   const dirty = git('status', '--porcelain=v1');
   if (clean && dirty) throw new Error('Decisive evidence requires a clean checkout.');
   return { commit: git('rev-parse', 'HEAD'), tree: git('rev-parse', 'HEAD^{tree}'), dirty: Boolean(dirty) };
