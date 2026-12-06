@@ -1,0 +1,18 @@
+name: Essential behavior
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: make doctor build count-check
+      - run: make demo OUTPUT=/tmp/frontier-demo.json
+      - run: make replay INPUT=/tmp/frontier-demo.json
+      - run: make certify-board
+      - run: make acceptance PROFILE=pilot EVIDENCE=/tmp/frontier-pilot
+      - run: make verify PROFILE=pilot EVIDENCE=/tmp/frontier-pilot
