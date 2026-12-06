@@ -204,3 +204,19 @@ test('the game and replay reject fabricated no-guess paths before installing a p
   game.apply({ type: 'reveal', id: 0 }, certificate);
   assert.throws(() => replay({ ...game.record(), certificate: forged }), /observation mismatch/);
 });
+
+test('bounded fallback finds an eligible path that seeded retries missed', async () => {
+  const { certifiedConfig, openingFor } = await import('../tools/workloads.mjs');
+  const config = certifiedConfig('graph', 2);
+  const game = new Game(config);
+  const opening = openingFor(game);
+  const sampled = generateCertified(config, opening, { fallbackLayouts: 0 });
+  const recovered = generateCertified(config, opening);
+  assert.equal(sampled.status, 'unresolved');
+  assert.equal(sampled.failures['requires-risk'], 64);
+  assert.equal(recovered.status, 'certified');
+  assert.deepEqual(recovered.failures, sampled.failures);
+  assert.equal(recovered.fallback.layouts, 1001);
+  assert.ok(recovered.fallback.visited <= recovered.fallback.layouts);
+  assert.equal(verifyCertificate(config, recovered).status, 'won');
+});

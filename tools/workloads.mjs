@@ -95,12 +95,12 @@ export function certifiedConfig(profile, index) {
   };
 }
 
-export function certifiedRun(profile, index) {
+export function certifiedRun(profile, index, limits = PLAN.generationLimits) {
   const config = certifiedConfig(profile, index);
   const game = new Game(config);
   const opening = openingFor(game);
   const started = performance.now();
-  const certificate = generateCertified(config, opening, PLAN.generationLimits);
+  const certificate = generateCertified(config, opening, limits);
   const status = certificate.status;
   if (status === 'certified') {
     verifyCertificate(config, certificate);
