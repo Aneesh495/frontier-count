@@ -170,9 +170,10 @@ function renderSelection() {
     $('selection').append(support);
   }
   $('verify').disabled = !proof;
-  for (const control of ['trust-safe', 'trust-mine', 'clear-trust']) {
+  for (const control of ['trust-safe', 'trust-mine']) {
     $(control).disabled = clue !== null || ['won', 'lost'].includes(game.status);
   }
+  $('clear-trust').disabled = !game.trusted.has(id);
   $('premise-list').textContent = game.trusted.size
     ? [...game.trusted].slice(0, 8).map(([cell, value]) => `#${cell} ${value ? 'mine' : 'safe'}`).join(' · ') +
       (game.trusted.size > 8 ? ` · +${game.trusted.size - 8}` : '')
@@ -456,7 +457,19 @@ $('compare').onclick = async () => {
 $('save').onclick = () => download('frontier-replay.json', liveRecord);
 $('export-count').onclick = () => {
   if (!result) return note('Run analysis before exporting counts.');
-  download('frontier-counts.json', { problem: game.problem(), result });
+  const key = new Map();
+  const table = [];
+  const indices = result.marginals?.map(item => {
+    if (item === null) return null;
+    if (!key.has(item)) {
+      key.set(item, table.length);
+      table.push(item);
+    }
+    return key.get(item);
+  });
+  download('frontier-counts.json', {
+    version: 1, problem: game.problem(), result: { ...result, marginals: indices, marginalTable: table }
+  });
 };
 $('export-cert').onclick = async () => {
   try {

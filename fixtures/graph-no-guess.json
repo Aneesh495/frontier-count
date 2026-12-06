@@ -1,0 +1,11 @@
+{
+  "config": {
+    "topology": { "kind": "graph", "size": 7, "edges": [[0,1],[0,2],[1,2],[2,3],[3,4],[4,5],[4,6]] },
+    "total": 2,
+    "firstClick": "halo",
+    "generator": "custom",
+    "seed": "graph-fixture"
+  },
+  "mines": [3,5],
+  "opening": 0
+}

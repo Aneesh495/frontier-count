@@ -102,19 +102,23 @@ export class Game {
     if (!action || typeof action !== 'object') throw new Error('A game action is required.');
     const id = integer(action.id, 0, this.topology.size - 1, 'Cell');
     const terminal = this.status === 'lost' || this.status === 'won';
+    if (action.type === 'premise') {
+      if (![0, 1, null].includes(action.value)) throw new Error('A premise is safe, mined, or cleared.');
+      const value = action.value;
+      if (value === null ? !this.trusted.has(id) :
+        terminal || this.visible[id] !== null || this.trusted.get(id) === value) return [];
+      if (this.moves.length >= HISTORY_LIMIT) throw new Error('Replay action limit reached.');
+      if (value === null) this.trusted.delete(id);
+      else this.trusted.set(id, value);
+      this.moves.push({ type: 'premise', id, value });
+      return [];
+    }
     if (terminal || this.visible[id] !== null) return [];
     if (this.moves.length >= HISTORY_LIMIT) throw new Error('Replay action limit reached.');
     if (action.type === 'flag') {
       if (this.flags.has(id)) this.flags.delete(id);
       else this.flags.add(id);
       this.moves.push({ type: 'flag', id });
-      return [];
-    }
-    if (action.type === 'premise') {
-      if (![0, 1, null].includes(action.value)) throw new Error('A premise is safe, mined, or cleared.');
-      if (action.value === null) this.trusted.delete(id);
-      else this.trusted.set(id, action.value);
-      this.moves.push({ type: 'premise', id, value: action.value });
       return [];
     }
     if (action.type !== 'reveal') throw new Error('Unknown action.');
