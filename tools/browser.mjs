@@ -37,6 +37,13 @@ class Protocol {
     this.sequence = 0;
     this.pending = new Map();
     this.exceptions = [];
+    socket.addEventListener('close', () => {
+      for (const held of this.pending.values()) {
+        clearTimeout(held.timer);
+        held.reject(new Error('Browser protocol connection closed.'));
+      }
+      this.pending.clear();
+    });
     socket.addEventListener('message', ({ data }) => {
       const message = JSON.parse(data);
       if (message.method === 'Runtime.exceptionThrown') this.exceptions.push(message.params);
@@ -63,11 +70,13 @@ class Protocol {
   }
 }
 
-async function stop(child) {
+async function stop(child, graceMs = 0) {
   if (!child || child.exitCode !== null || child.signalCode !== null || !child.pid) return;
   const closed = once(child, 'exit');
+  const gone = timeout => Promise.race([closed.then(() => true), delay(timeout, false, { ref: false })]);
+  if (graceMs && await gone(graceMs)) return;
   child.kill();
-  if (!await Promise.race([closed.then(() => true), delay(2500, false)])) {
+  if (!await gone(2500)) {
     child.kill('SIGKILL');
     await closed;
   }
@@ -80,6 +89,7 @@ export async function browserRun(output, scratchRoot) {
   let chrome;
   let server;
   let socket;
+  let connection;
   let serverLog = '';
   let chromeLog = '';
   const results = [];
@@ -112,7 +122,7 @@ export async function browserRun(output, scratchRoot) {
     }, 'Chromium DevTools endpoint', 15000);
     socket = new WebSocket(endpoint);
     await Promise.race([once(socket, 'open'), delay(7000, null, { ref: false }).then(() => { throw new Error('Browser socket did not open.'); })]);
-    const connection = new Protocol(socket);
+    connection = new Protocol(socket);
     const browser = await connection.send('Browser.getVersion');
     const target = await connection.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await connection.send('Target.attachToTarget', { targetId: target.targetId, flatten: true });
@@ -401,10 +411,17 @@ export async function browserRun(output, scratchRoot) {
     });
     throw error;
   } finally {
+    const graceful = connection && socket.readyState === WebSocket.OPEN;
+    if (graceful) {
+      await Promise.race([
+        connection.send('Browser.close').catch(() => {}),
+        delay(500, undefined, { ref: false })
+      ]);
+    }
     socket?.close();
-    await Promise.all([stop(chrome), stop(server)]);
+    await Promise.all([stop(chrome, graceful ? 1500 : 0), stop(server)]);
     await writeAtomic(join(output, 'browser.log'), `[server]\n${serverLog}\n[chromium]\n${chromeLog}\n`);
-    await rm(scratch, { recursive: true, force: true });
+    await rm(scratch, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
   }
 }
 
