@@ -1,0 +1,19 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", nodesep=.36, ranksep=.4, pad=.24, label="Cardinality reductions", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#527169", fillcolor="#e7f1ec", fontname="Helvetica", margin=".14,.1"];
+  edge [color="#54786c", fontname="Helvetica", fontsize=10];
+  input [label="Original clue sums"];
+  pin [label="Subtract fixed variables"];
+  bounds [label="Check residual bounds"];
+  subset [label="Subtract strict subset rows"];
+  derived [label="Add rule or forced value"];
+  components [label="Partition stable rows"];
+  contradiction [label="Reject inconsistent residual"];
+  input -> pin;
+  pin -> bounds;
+  bounds -> contradiction [label="impossible"];
+  bounds -> subset [label="feasible"];
+  subset -> derived [label="new result"];
+  derived -> pin [label="iterate"];
+  subset -> components [label="stable"];
+}
