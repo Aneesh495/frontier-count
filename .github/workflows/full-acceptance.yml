@@ -1,0 +1,43 @@
+name: Full acceptance
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run frozen workload
+        run: |
+          make doctor build count-check
+          make acceptance EVIDENCE="$RUNNER_TEMP/frontier-full"
+        env:
+          FRONTIER_CHROME: /usr/bin/google-chrome
+          FRONTIER_CHROME_NO_SANDBOX: '1'
+      - name: Verify recorded evidence and run semantic negative controls
+        shell: bash
+        run: |
+          make verify EVIDENCE="$RUNNER_TEMP/frontier-full" | tee "$RUNNER_TEMP/frontier-verification.log"
+          make negative EVIDENCE="$RUNNER_TEMP/frontier-full" NEGATIVE_OUTPUT="$RUNNER_TEMP/frontier-negative.json"
+      - name: Package GitHub evidence
+        run: |
+          tar -czf "$RUNNER_TEMP/frontier-count-github-evidence.tar.gz" -C "$RUNNER_TEMP" frontier-full frontier-verification.log frontier-negative.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: frontier-count-github-evidence
+          path: ${{ runner.temp }}/frontier-count-github-evidence.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: frontier-count-failed-acceptance
+          path: ${{ runner.temp }}/frontier-full
+          if-no-files-found: ignore

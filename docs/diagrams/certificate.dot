@@ -8,7 +8,7 @@ digraph {
   check [label="Independently check opposite assignment"];
   play [label="Record reveal and flood delta"];
   success [label="Return completed certificate"];
-  next [label="Try next candidate or retain unresolved"];
+  next [label="Try next candidate or bounded exhaustive fallback"];
   seed -> open;
   open -> choose [label="unfinished"];
   open -> success [label="cleared"];

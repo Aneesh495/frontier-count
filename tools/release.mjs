@@ -1,27 +1,31 @@
-import { spawnSync } from 'node:child_process';
-import { access, mkdir, readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { git, sourceIdentity } from './bundle.mjs';
-import { readJson, sha256, writeAtomic, writeJson } from './io.mjs';
+import { readJson } from './io.mjs';
 
-const evidence = resolve(process.argv[2] ?? 'evidence/full');
-const { version, name } = await readJson('package.json');
-const output = resolve(process.argv[3] ?? `evidence/${name}-${version}.tar.gz`);
-const source = sourceIdentity();
-const verified = await readJson(resolve(evidence, 'run.json'));
-if (verified.mode !== 'full' || verified.status !== 'passed' || verified.source.commit !== source.commit) {
-  throw new Error('Release requires passing evidence for this clean commit.');
+const [runId, notesFile, ...assets] = process.argv.slice(2);
+if (!/^\d+$/.test(runId ?? '') || !notesFile) {
+  throw new Error('Supply RELEASE_RUN and RELEASE_NOTES from the verified GitHub workflow.');
 }
-await mkdir(dirname(output), { recursive: true });
-if (await access(output).then(() => true, () => false)) throw new Error('Archive destination already exists.');
-const archive = spawnSync('git', ['archive', '--format=tar.gz', `--prefix=${name}-${version}/`, 'HEAD'], {
-  timeout: 30_000, maxBuffer: 25_000_000
-});
-if (archive.status !== 0) throw new Error(String(archive.stderr || 'git archive failed.'));
-await writeAtomic(output, archive.stdout);
-const bytes = await readFile(output);
-await writeJson(`${output}.json`, {
-  name, version, source, run: verified.run, bytes: bytes.length,
-  sha256: sha256(bytes), git: git('--version'), distribution: 'local source archive'
-});
-console.log(`Release archive: ${output}`);
+for (const file of [notesFile, ...assets]) {
+  if (!(await stat(resolve(file))).isFile()) throw new Error(`Release input is not a file: ${file}`);
+}
+
+const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', timeout: 120_000 }).trim();
+const { version } = await readJson('package.json');
+const { commit } = sourceIdentity();
+const tag = `v${version}`;
+const { nameWithOwner } = JSON.parse(gh('repo', 'view', '--json', 'nameWithOwner'));
+const refs = git('ls-remote', '--tags', 'origin', `refs/tags/${tag}`, `refs/tags/${tag}^{}`).split('\n');
+const hosted = (refs.find(line => line.endsWith('^{}')) ?? refs[0]).split('\t')[0];
+if (hosted !== commit) throw new Error('The GitHub release tag differs from the clean checkout.');
+
+const run = JSON.parse(gh('api', `repos/${nameWithOwner}/actions/runs/${runId}`));
+if (run.head_sha !== commit || run.head_branch !== tag || run.event !== 'push' ||
+    run.path?.split('@')[0] !== '.github/workflows/full-acceptance.yml' || run.conclusion !== 'success') {
+  throw new Error('The full GitHub acceptance workflow did not pass for this release tag.');
+}
+const release = gh('release', 'create', tag, '--repo', nameWithOwner, '--verify-tag',
+  '--title', `Frontier Count ${version}`, '--notes-file', resolve(notesFile), ...assets.map(file => resolve(file)));
+console.log(release);

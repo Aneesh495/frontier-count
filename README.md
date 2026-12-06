@@ -36,16 +36,16 @@ Open [the local game](http://127.0.0.1:4173). The initial 16 × 12 example opens
 | `make acceptance` | Frozen campaign, real browser tests and evidence bundle |
 | `make verify` | Verify an existing full bundle against the clean source and independent implementations |
 | `make negative` | Mutate copies of the evidence and test that the actual verifier rejects each one |
-| `make release` | Verify and pack a local source release for the current commit |
+| `make release` | Publish a verified tag and evidence on GitHub |
 | `make docs` | Regenerate the architecture and decision figures with Graphviz |
 
-Use `EVIDENCE=/path/to/bundle` to point acceptance, verification, release or negative checks at a specific bundle. Use `CERT_INPUT=/path/to/board.json` for a custom board. The same commands run in a clean Git checkout. The source archive also runs `make start`, `make build` and `make count-check`.
+Use `EVIDENCE=/path/to/bundle` to point acceptance, verification, release or negative checks at a specific bundle. Use `CERT_INPUT=/path/to/board.json` for a custom board. The same commands run in a clean Git checkout. The GitHub release source archive also runs `make start`, `make build` and `make count-check`.
 
 ## What the numbers mean
 
 Each revealed clue constrains the sum of adjacent mine bits. The solver weights each compatible layout equally under the uniform prior, conditioning on the opening exclusion and explicit trusted premises. Flags alone leave the likelihood unchanged.
 
-The no-guess generator discards candidate boards without a fully verified safe path. Consequently the app gives logical deductions and unfiltered feasible-layout counts for these boards, with calibration marked unsupported. Fixed custom layouts use the same distinction. A state without a forced safe cell requires a risky next click if play continues. Its optimal win probability can still be positive.
+The no-guess generator tries seeded candidates and can exhaustively search small layout spaces before giving up. It accepts only boards with a fully verified safe path. Consequently the app gives logical deductions and unfiltered feasible-layout counts for these boards, with calibration marked unsupported. Fixed custom layouts use the same distinction. A state without a forced safe cell requires a risky next click if play continues. Its optimal win probability can still be positive.
 
 The browser reports an analysis as **Unknown** at resource limits and **Contradiction** when no compatible layout exists. Sampled policy scores carry a sampled label. Rollout's percentage measures survival through its stated horizon.
 
