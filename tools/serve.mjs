@@ -4,7 +4,12 @@ import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
-const port = Number(process.env.FRONTIER_PORT ?? 4173);
+const portSetting = process.env.FRONTIER_PORT ?? '4173';
+const port = Number(portSetting);
+if (!/^\d+$/.test(portSetting.trim()) || !Number.isInteger(port) || port < 1 || port > 65535) {
+  console.error(`Invalid FRONTIER_PORT: ${JSON.stringify(portSetting)} (expected an integer from 1 to 65535)`);
+  process.exit(1);
+}
 const TYPES = { html: 'text/html', css: 'text/css', mjs: 'text/javascript', json: 'application/json' };
 const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
