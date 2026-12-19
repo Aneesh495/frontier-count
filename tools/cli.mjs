@@ -4,6 +4,27 @@ import { certifyLayout, generateCertified, synthesizeAmbiguous, verifyCertificat
 import { wrappedDemo } from './demo.mjs';
 import { readJson, writeJson } from './io.mjs';
 
+const usage = 'Use demo, count INPUT, certify INPUT, ambiguous INPUT, verify-certificate INPUT, or replay [INPUT].';
+
+// Input problems are reported as one line that names the file, rather than the
+// raw filesystem or destructuring error.
+async function readInput(file, command) {
+  if (!file) throw new Error(command + ' needs an input file. ' + usage);
+  let value;
+  try {
+    value = await readJson(file);
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new Error('Input file not found: ' + file);
+    if (error.code === 'EISDIR') throw new Error('Input is a directory, not a JSON file: ' + file);
+    if (error instanceof SyntaxError) throw new Error('Input is not valid JSON: ' + file);
+    throw error;
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Input must be a JSON object: ' + file);
+  }
+  return value;
+}
+
 async function main() {
   const [command, input, destination] = process.argv.slice(2);
   let result;
@@ -14,11 +35,11 @@ async function main() {
       output = input;
       break;
     case 'count':
-      result = count(await readJson(input));
+      result = count(await readInput(input, 'count'));
       break;
     case 'certify':
     case 'ambiguous': {
-      const { config, mines, opening, options } = await readJson(input);
+      const { config, mines, opening, options } = await readInput(input, command);
       if (command === 'ambiguous') result = synthesizeAmbiguous(config, opening, options);
       else {
         const certificate = mines
@@ -34,19 +55,19 @@ async function main() {
       break;
     }
     case 'verify-certificate': {
-      const { config, certificate } = await readJson(input);
+      const { config, certificate } = await readInput(input, 'verify-certificate');
       result = verifyCertificate(config, certificate).fingerprint();
       break;
     }
     case 'replay': {
-      const source = input ? await readJson(input) : await wrappedDemo();
+      const source = input ? await readInput(input, 'replay') : await wrappedDemo();
       const record = source.record ?? source;
       if (record.certificate) verifyCertificate(record.config, record.certificate);
       result = replay(record).fingerprint();
       break;
     }
     default:
-      throw new Error('Use demo, count INPUT, certify INPUT, ambiguous INPUT, verify-certificate INPUT, or replay [INPUT].');
+      throw new Error(usage);
   }
   if (output) await writeJson(output, result);
   else console.log(JSON.stringify(result, null, 2));
