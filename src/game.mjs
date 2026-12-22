@@ -141,7 +141,8 @@ export class Game {
 
   record() {
     return {
-      version: VERSION, config: this.config, moves: this.moves.slice(), certificate: this.certificate,
+      version: VERSION, config: structuredClone(this.config), moves: structuredClone(this.moves),
+      certificate: structuredClone(this.certificate),
       result: this.fingerprint()
     };
   }
