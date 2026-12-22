@@ -203,6 +203,10 @@ test('the game and replay reject fabricated no-guess paths before installing a p
   assert.equal(game.moves.length, 0);
   game.apply({ type: 'reveal', id: 0 }, certificate);
   assert.throws(() => replay({ ...game.record(), certificate: forged }), /observation mismatch/);
+  const exported = game.record();
+  exported.certificate.path[0].added.pop();
+  assert.deepEqual(game.record().certificate, certificate);
+  assert.deepEqual(replay(game.record()).fingerprint(), game.fingerprint());
 });
 
 test('bounded fallback finds an eligible path that seeded retries missed', async () => {
@@ -219,4 +223,17 @@ test('bounded fallback finds an eligible path that seeded retries missed', async
   assert.equal(recovered.fallback.layouts, 1001);
   assert.ok(recovered.fallback.visited <= recovered.fallback.layouts);
   assert.equal(verifyCertificate(config, recovered).status, 'won');
+});
+
+test('exported replay is an independent snapshot of game configuration and actions', () => {
+  const game = new Game({ topology: { kind: 'rect', width: 3, height: 3 },
+    total: 1, firstClick: 'none', generator: 'custom', mines: [8] });
+  game.apply({ type: 'flag', id: 8 });
+  const original = JSON.stringify(game.record());
+  const exported = game.record();
+  exported.config.mines[0] = 0;
+  exported.config.topology.width = 1;
+  exported.moves[0].id = 0;
+  assert.equal(JSON.stringify(game.record()), original);
+  assert.deepEqual(replay(game.record()).fingerprint(), game.fingerprint());
 });
