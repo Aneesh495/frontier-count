@@ -54,3 +54,12 @@ test('count still reads a demo problem', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(typeof JSON.parse(result.stdout).count !== 'undefined' || result.stdout.length > 0, true);
 });
+
+test('count rejects invalid UTF-8 instead of silently replacing bytes', () => {
+  const path = join(dir, 'invalid-utf8.json');
+  writeFileSync(path, Buffer.concat([
+    Buffer.from('{"visible":[null],"adjacency":[[]],"total":0,"label":"'),
+    Buffer.from([0xff]), Buffer.from('"}')
+  ]));
+  plainFailure(run('count', path), /^Input is not valid UTF-8: /);
+});
