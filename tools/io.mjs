@@ -7,7 +7,13 @@ export const same = (a, b) => stable(a) === stable(b);
 
 export async function readBounded(file, max = 16_000_000) {
   if ((await stat(file)).size > max) throw new Error(`Input exceeds the byte limit: ${file}`);
-  return readFile(file, 'utf8');
+  const bytes = await readFile(file);
+  if (bytes.length > max) throw new Error(`Input exceeds the byte limit: ${file}`);
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Error(`Input is not valid UTF-8: ${file}`);
+  }
 }
 
 export async function readJson(file, max) {
