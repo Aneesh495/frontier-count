@@ -1,4 +1,4 @@
-import { deal, random } from './random.mjs';
+import { deal, excludedCells, random } from './random.mjs';
 import { integer } from './topology.mjs';
 
 export const FALLBACK_LAYOUTS = 2_048;
@@ -17,11 +17,12 @@ function boundedChoose(size, total, cap) {
 export function fallbackSpace(model, excluded, limit = FALLBACK_LAYOUTS) {
   integer(limit, 0, FALLBACK_LAYOUTS, 'Fallback layout cap');
   if (!limit || model.topology.size > 24) return null;
-  const size = model.topology.size - excluded.length;
+  const blocked = excludedCells(model.topology.size, excluded);
+  const size = model.topology.size - blocked.size;
+  if (!Number.isInteger(model.total) || model.total < 0 || model.total > size) return null;
   const layouts = boundedChoose(size, model.total, limit);
   if (layouts === null) return null;
 
-  const blocked = new Set(excluded);
   const eligible = model.topology.cells.filter(({ id }) => !blocked.has(id)).map(({ id }) => id);
   const rng = random(JSON.stringify([model.seed, 'certified-fallback-v1']));
   // Shuffle the eligible IDs before traversing combinations in a fixed order.
