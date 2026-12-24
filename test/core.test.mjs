@@ -237,3 +237,18 @@ test('exported replay is an independent snapshot of game configuration and actio
   assert.equal(JSON.stringify(game.record()), original);
   assert.deepEqual(replay(game.record()).fingerprint(), game.fingerprint());
 });
+
+test('layout budgets count unique eligible cells and reject impossible deal sizes', async () => {
+  const {fallbackSpace} = await import('../src/layouts.mjs');
+  const topology = makeTopology({kind:'rect',width:3,height:2});
+  const model = {topology,total:2,seed:'layout-controls'};
+  assert.throws(() => deal(6,-1,[],random('bad')), /mine|total|integer/i);
+  assert.throws(() => deal(6,2,[6],random('bad')), /exclu/i);
+  assert.throws(() => fallbackSpace(model,[0,0]), /exclu/i);
+  assert.equal(fallbackSpace({...model,total:5},[0,1]),null);
+  const space = fallbackSpace(model,[0,1]);
+  const candidates = [...space.candidates()];
+  assert.equal(space.layouts,6);
+  assert.equal(candidates.length,6);
+  assert.equal(new Set(candidates.map(row => JSON.stringify(row))).size,6);
+});

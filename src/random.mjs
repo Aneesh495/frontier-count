@@ -1,3 +1,5 @@
+import { integer, MAX_CELLS } from "./topology.mjs";
+
 export function digest(value) {
   let hash = 2166136261;
   for (const char of String(value)) {
@@ -27,8 +29,22 @@ export function random(seed) {
   };
 }
 
+export function excludedCells(size, excluded) {
+  integer(size, 0, MAX_CELLS, 'Layout size');
+  if (!Array.isArray(excluded)) throw new Error('Excluded cells must be an array.');
+  const blocked = new Set();
+  for (const id of excluded) {
+    integer(id, 0, size - 1, 'Excluded cell');
+    if (blocked.has(id)) throw new Error('Excluded cells must be unique.');
+    blocked.add(id);
+  }
+  return blocked;
+}
+
 export function deal(size, total, excluded, rng) {
-  const blocked = new Set(excluded);
+  integer(size, 0, MAX_CELLS, 'Layout size');
+  integer(total, 0, size, 'Mine total');
+  const blocked = excludedCells(size, excluded);
   const pool = Array.from({ length: size }, (_, id) => id).filter(id => !blocked.has(id));
   if (total > pool.length) throw new Error('This click excludes too many cells for the requested mine total.');
   for (let index = 0; index < total; index++) {
