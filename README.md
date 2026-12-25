@@ -57,3 +57,22 @@ The browser reports an analysis as **Unknown** at resource limits and **Contradi
 - [Source and dependency inventory](docs/inventory.md)
 - [Walkthroughs and failure recovery](docs/runbook.md)
 - [Build status](docs/status.md)
+
+### Exact pair support
+
+Two individually ambiguous cells may nevertheless be forced to agree or
+disagree. For a bounded problem, write a JSON file containing
+`{"problem": {...}, "ids": [0, 1]}` (the problem is the same object used
+by `count`) and run:
+
+```sh
+node tools/cli.mjs pair pair.json
+```
+
+The four exact counts are ordered 00, 01, 10, 11 and sum to the model count.
+The relation is equal, opposite or mixed. Independence is checked by exact
+integer cross multiplication under uniform model weighting, not inferred
+from rounded marginals. An unsupported placement prior makes these logical
+counts only, not calibrated probabilities. The analysis uses one base count
+and at most one conditioned count, each obeying the normal limits.
+Unknown or contradictory results carry no partial support table.

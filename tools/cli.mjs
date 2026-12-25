@@ -1,10 +1,11 @@
 import { count } from '../src/count.mjs';
+import { pairSupport } from '../src/pair-support.mjs';
 import { replay } from '../src/game.mjs';
 import { certifyLayout, generateCertified, synthesizeAmbiguous, verifyCertificate } from '../src/certify.mjs';
 import { wrappedDemo } from './demo.mjs';
 import { readJson, writeJson } from './io.mjs';
 
-const usage = 'Use demo, count INPUT, certify INPUT, ambiguous INPUT, verify-certificate INPUT, or replay [INPUT].';
+const usage = 'Use demo, count INPUT, pair INPUT, certify INPUT, ambiguous INPUT, verify-certificate INPUT, or replay [INPUT].';
 
 // Input problems are reported as one line that names the file, rather than the
 // raw filesystem or destructuring error.
@@ -34,6 +35,11 @@ async function main() {
       result = await wrappedDemo();
       output = input;
       break;
+    case 'pair': {
+      const {problem,ids,options}=await readInput(input,'pair');
+      result=pairSupport(problem,ids,options);
+      break;
+    }
     case 'count':
       result = count(await readInput(input, 'count'));
       break;
