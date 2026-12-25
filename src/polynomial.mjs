@@ -1,5 +1,8 @@
 export function add(target, source, shift = 0, max = Infinity) {
-  for (const [degree, value] of source) {
+  // In-place accumulation must read the original coefficients, not terms
+  // inserted or updated earlier during the same shifted addition.
+  const terms = target === source ? [...source] : source;
+  for (const [degree, value] of terms) {
     const key = degree + shift;
     if (key <= max) target.set(key, (target.get(key) ?? 0n) + value);
   }
