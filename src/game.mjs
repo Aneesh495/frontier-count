@@ -60,7 +60,7 @@ export class Game {
     if (!Array.isArray(mines) || mines.length !== this.total || new Set(mines).size !== this.total) {
       throw new Error('Explicit mine IDs must be unique and match the mine total.');
     }
-    return mines.map(id => integer(id, 0, this.topology.size - 1, 'Mine ID')).sort((a, b) => a - b);
+    return Array.from(mines, id => integer(id, 0, this.topology.size - 1, 'Mine ID')).sort((a, b) => a - b);
   }
 
   install(mines) {
@@ -70,7 +70,7 @@ export class Game {
 
   problem() {
     return {
-      adjacency: this.topology.adjacency,
+      adjacency: this.topology.adjacency.map(row => row.slice()),
       visible: this.visible.slice(),
       total: this.total,
       excluded: this.excluded.slice(),
