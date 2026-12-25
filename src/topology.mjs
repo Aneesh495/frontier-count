@@ -20,10 +20,10 @@ export function makeTopology(spec) {
   integer(width * height, 1, MAX_CELLS, 'Grid slots');
   const mask = spec.mask ?? [];
   if (!Array.isArray(mask) || mask.length > width * height) throw new Error('Invalid mask.');
-  const holes = new Set(mask.map(slot => integer(slot, 0, width * height - 1, 'Masked slot')));
+  const holes = new Set(Array.from(mask, slot => integer(slot, 0, width * height - 1, 'Masked slot')));
   if (holes.size !== mask.length) throw new Error('Mask contains a duplicate slot.');
   const wrap = spec.wrap ?? [false, false];
-  if (!Array.isArray(wrap) || wrap.length !== 2 || wrap.some(axis => typeof axis !== 'boolean')) {
+  if (!Array.isArray(wrap) || wrap.length !== 2 || Array.from(wrap).some(axis => typeof axis !== 'boolean')) {
     throw new Error('Wrap must be a pair of booleans.');
   }
 
@@ -61,9 +61,9 @@ function makeGraph(spec) {
   }
   const adjacency = Array.from({ length: size }, () => []);
   const keys = new Set();
-  const normalized = edges.map(edge => {
+  const normalized = Array.from(edges, edge => {
     if (!Array.isArray(edge) || edge.length !== 2) throw new Error('An edge needs two IDs.');
-    const [a, b] = edge.map(id => integer(id, 0, size - 1, 'Edge endpoint')).sort((a, b) => a - b);
+    const [a, b] = Array.from(edge, id => integer(id, 0, size - 1, 'Edge endpoint')).sort((a, b) => a - b);
     const key = a * size + b;
     if (a === b || keys.has(key)) throw new Error('Graph edges must be simple and unique.');
     keys.add(key);
