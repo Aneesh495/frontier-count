@@ -4,6 +4,8 @@ import { resolve, join } from 'node:path';
 import { writeJson } from './io.mjs';
 import { sourceIdentity } from './bundle.mjs';
 
+try {
+
 const destination = resolve(process.argv[2] ?? 'dist');
 for (const folder of ['src', 'web', 'tools', 'test']) {
   for (const entry of await readdir(folder)) {
@@ -25,4 +27,9 @@ try {
   console.log(`Static build: ${destination}`);
 } finally {
   await rm(stage, { recursive: true, force: true });
+}
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('' + reason);
+  process.exitCode = 1;
 }
