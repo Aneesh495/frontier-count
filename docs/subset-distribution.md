@@ -18,5 +18,29 @@ limits return an explicit unknown result with no partial table. Tests compare
 all 256 ordered pairs of subsets over four variables and 128 seeded
 three-subset systems against independent labelled enumeration.
 
-Future milestones: conditioned projection witnesses, detached independent
-coefficient certificates, and a portable offline CLI with acceptance evidence.
+## Detached conditional certificates
+
+For a certificate of the sum over the second labelled subset conditioned on
+the sum of the first, make a regular JSON file containing:
+
+```json
+{"n":8,"subsets":[[0,2,3],[1,3,4]],"condition":[[0,1]],"axes":[1]}
+```
+
+```sh
+node tools/subset-study.mjs make input.json > certificate.json
+node tools/subset-study.mjs verify certificate.json
+```
+
+The projected table conserves exactly the conditioned assignment count.
+A verified zero total is a legitimate empty conditional support. Bounds are
+reported as unknown, not contradiction or success. Exit statuses: 0 exact
+or verified, 1 invalid or rejected, 2 bounded unknown. The independent
+replay uses an ungrouped per-labelled-variable recurrence; it checks every
+detached coefficient rather than relying on a total or the producer.
+The verifier can reach its bound even if grouped production succeeded.
+All counts use canonical decimal strings, preserving precision during JSON
+round trips. The tool analyzes synthetic Boolean sets, never game state.
+
+The next milestone is representative large independent replay and portable
+source acceptance.
