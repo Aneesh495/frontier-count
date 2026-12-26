@@ -64,3 +64,13 @@ The standard source gate checks every manifest byte/hash, runs native tests
 from the relocated archive, and compares the repack byte-for-byte.
 No original application runtime or third-party dependencies are included.
 This is a finite study, not a claim of arbitrary-size tractability.
+
+## Exact conditioned moments
+
+The standalone `finiteProjectionMoments` module computes exact mean vectors
+and covariance matrices from projected finite coefficient tables, returning
+reduced BigInt fractions. No moments are reported for an empty support or a
+bounded calculation. Under a fixed total, projected sums can be negatively
+correlated even when subsets overlap; the native tests compare 1,280 ordered
+four-label cases against the closed finite-population expression. The module
+and its tests are part of the reproducible source-only archive.
