@@ -63,3 +63,9 @@ test('count rejects invalid UTF-8 instead of silently replacing bytes', () => {
   ]));
   plainFailure(run('count', path), /^Input is not valid UTF-8: /);
 });
+
+test('negative controls report a missing evidence directory on one line', () => {
+  const negative = fileURLToPath(new URL('../tools/negative.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [negative, '/no/such/dir/out'], { encoding: 'utf8', timeout: 20000 });
+  plainFailure(result, /^Could not run negative controls: ENOENT$/);
+});
