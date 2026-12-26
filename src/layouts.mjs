@@ -55,7 +55,11 @@ export function seededCandidate(model, excluded, index) {
 }
 
 export function certifiedCandidate(model, excluded, certificate) {
-  if (!certificate.fallback) return seededCandidate(model, excluded, certificate.attempts - 1);
+  const attempts = integer(certificate?.attempts, 1, 2_000, 'Certificate attempts');
+  if (certificate.fallback == null) return seededCandidate(model, excluded, attempts - 1);
+  if (typeof certificate.fallback !== 'object' || Array.isArray(certificate.fallback)) {
+    throw new Error('Invalid fallback candidate identity.');
+  }
   const { version, layouts, visited } = certificate.fallback;
   const space = fallbackSpace(model, excluded);
   if (version !== 1 || layouts !== space?.layouts ||
