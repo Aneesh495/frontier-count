@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { git, sourceIdentity } from './bundle.mjs';
 import { readJson } from './io.mjs';
 
+try {
+
 const [runId, notesFile, ...assets] = process.argv.slice(2);
 if (!/^\d+$/.test(runId ?? '') || !notesFile) {
   throw new Error('Supply RELEASE_RUN and RELEASE_NOTES from the verified GitHub workflow.');
@@ -29,3 +31,8 @@ if (run.head_sha !== commit || run.head_branch !== tag || run.event !== 'push' |
 const release = gh('release', 'create', tag, '--repo', nameWithOwner, '--verify-tag',
   '--title', `Frontier Count ${version}`, '--notes-file', resolve(notesFile), ...assets.map(file => resolve(file)));
 console.log(release);
+} catch (error) {
+  const reason = error && error.message ? error.message : String(error);
+  console.error(reason);
+  process.exitCode = 1;
+}
