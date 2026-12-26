@@ -42,5 +42,25 @@ The verifier can reach its bound even if grouped production succeeded.
 All counts use canonical decimal strings, preserving precision during JSON
 round trips. The tool analyzes synthetic Boolean sets, never game state.
 
-The next milestone is representative large independent replay and portable
-source acceptance.
+## Hard finite acceptance and source package
+
+The hard acceptance case uses 1024 labelled variables: 64 exclusive to each
+of two subsets, 32 shared and 864 outside both. All 8353 feasible joint
+coefficients and the 97-value conditional slice are checked against a third
+closed-form binomial sum. The independent ungrouped verifier executes
+674656 exact recurrence transitions; a budget one smaller returns unknown.
+
+On Linux with GNU tar, create and replay a deterministic source-only archive:
+
+```sh
+node tools/subset-package.mjs study.tar
+mkdir study && tar -xf study.tar -C study
+cd study
+node --test test/*.test.mjs
+node tools/subset-package.mjs ../repacked.tar
+```
+
+The standard source gate checks every manifest byte/hash, runs native tests
+from the relocated archive, and compares the repack byte-for-byte.
+No original application runtime or third-party dependencies are included.
+This is a finite study, not a claim of arbitrary-size tractability.
