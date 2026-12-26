@@ -69,3 +69,9 @@ test('negative controls report a missing evidence directory on one line', () => 
   const result = spawnSync(process.execPath, [negative, '/no/such/dir/out'], { encoding: 'utf8', timeout: 20000 });
   plainFailure(result, /^Could not run negative controls: ENOENT$/);
 });
+
+test('build rejects a destination other than dist on one line', () => {
+  const build = fileURLToPath(new URL('../tools/build.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [build, '/no/such'], { encoding: 'utf8', timeout: 20000 });
+  plainFailure(result, /^The static build destination must be dist\.$/);
+});
