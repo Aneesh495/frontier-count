@@ -47,8 +47,27 @@ export function subsetDistribution(n, subsets, {
 } = {}) {
   integer(maxWork, 0, MAX_WORK, 'work limit');
   integer(maxStates, 1, MAX_STATES, 'state limit');
-  const groups = normalize(n, subsets);
-  const zero = Array(subsets.length).fill(0);
+  return distributionFromGroups(n, subsets.length, normalize(n, subsets), maxWork, maxStates);
+}
+
+// Marginalize unobserved labels before expanding the coefficient table.
+// Normalize the entire original system first, including unused labels.
+export function projectedSubsetDistribution(n, subsets, retained, {
+  maxWork = MAX_WORK, maxStates = MAX_STATES
+} = {}) {
+  integer(maxWork, 0, MAX_WORK, 'work limit');
+  integer(maxStates, 1, MAX_STATES, 'state limit');
+  const groups = new Map();
+  for (const [mask, amount] of normalize(n, subsets)) {
+    const reduced = retained.reduce((m, axis, i) => m | (((mask >> axis) & 1) << i), 0);
+    groups.set(reduced, (groups.get(reduced) ?? 0) + amount);
+  }
+  return distributionFromGroups(n, retained.length,
+    [...groups].sort((a,b) => a[0] - b[0]), maxWork, maxStates);
+}
+
+function distributionFromGroups(n, dimensions, groups, maxWork, maxStates) {
+  const zero = Array(dimensions).fill(0);
   let states = new Map([[zero.join(','), { sums: zero, count: 1n }]]);
   let work = 0;
   let multiplier = 1n;

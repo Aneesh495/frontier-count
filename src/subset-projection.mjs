@@ -1,7 +1,7 @@
 // Finite projection and conditioning of a labelled coefficient table.
 // The original axis order is preserved unless the projection explicitly
 // requests a different order. No probabilities or rounded statistics.
-import { subsetDistribution } from './subset-distribution.mjs';
+import { projectedSubsetDistribution } from './subset-distribution.mjs';
 
 function validateAxes(subsets, condition, axes) {
   if (!Array.isArray(subsets) || !Array.isArray(condition) ||
@@ -23,13 +23,16 @@ function validateAxes(subsets, condition, axes) {
 
 export function finiteProjection(n, subsets, condition, axes, options) {
   validateAxes(subsets, condition, axes);
-  const distribution = subsetDistribution(n, subsets, options);
+  const retained = [...new Set([...condition.map(([axis]) => axis), ...axes])].sort((a,b) => a-b);
+  const conditioned = condition.map(([axis,value]) => [retained.indexOf(axis),value]);
+  const projectedAxes = axes.map(axis => retained.indexOf(axis));
+  const distribution = projectedSubsetDistribution(n, subsets, retained, options);
   if (distribution.status !== 'exact') return distribution;
   const rows = new Map();
   let accepted = 0n;
   for (const { sums, count } of distribution.rows) {
-    if (condition.some(([axis, value]) => sums[axis] !== value)) continue;
-    const vector = axes.map(axis => sums[axis]);
+    if (conditioned.some(([axis, value]) => sums[axis] !== value)) continue;
+    const vector = projectedAxes.map(axis => sums[axis]);
     const key = vector.join(',');
     const prior = rows.get(key);
     if (prior) prior.count += count;
