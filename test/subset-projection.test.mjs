@@ -66,3 +66,23 @@ test('finite projection distinguishes contradiction from bounded unknown', () =>
   for (const [conditions, axes] of [[[[0, 0], [0, 1]], [1]], [[], [0, 0]], [[[2, 0]], []], [[[0, 3]], []]])
     assert.throws(() => finiteProjection(3, s, conditions, axes), RangeError);
 });
+
+test('irrelevant labelled axes are marginalized before bounded expansion', () => {
+  const s = Array.from({length: 6}, (_,i) =>
+    Array.from({length: 16}, (_,j) => 16*i+j));
+  const budget = {maxWork: 300, maxStates: 20};
+  const actual = finiteProjection(96, s, [], [4], budget);
+  assert.equal(actual.status, 'exact');
+  let coefficient = 1n;
+  for (let k=0; k<=16; k++) {
+    assert.deepEqual(actual.rows[k], {sums:[k], count:coefficient << 80n});
+    coefficient = coefficient * BigInt(16-k) / BigInt(k+1);
+  }
+  assert.equal(actual.work, 17);
+  assert.equal(actual.total, 2n**96n);
+  assert.equal(finiteProjection(96,s,[],[4,5],budget).status,'unknown');
+  assert.deepEqual(finiteProjection(96,s,[],[],{maxWork:0,maxStates:1}).rows,
+    [{sums:[],count:2n**96n}]);
+  const invalid = [...s]; invalid[0]=[0,0];
+  assert.throws(() => finiteProjection(96,invalid,[],[4],budget),RangeError);
+});
