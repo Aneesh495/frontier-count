@@ -6,6 +6,8 @@ import { manifest, readRows } from './bundle.mjs';
 import { readJson, writeJson, writeAtomic, stable } from './io.mjs';
 import { aggregateCertified, aggregateRandom } from './workloads.mjs';
 
+try {
+
 const bundle = resolve(process.argv[2] ?? 'evidence/full');
 const output = resolve(process.argv[3] ?? 'evidence/negative.json');
 const scratchRoot = resolve(process.env.FRONTIER_SCRATCH ?? join(dirname(output), 'scratch'));
@@ -105,3 +107,8 @@ for (const spec of cases) {
 await writeJson(output, { source: original.source, cases: results });
 assert.ok(results.every(item => item.rejected), 'At least one semantic negative control did not reject as expected.');
 console.log(stable({ controls: results.length, rejected: results.filter(item => item.rejected).length }));
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not run negative controls: ' + reason);
+  process.exitCode = 1;
+}
