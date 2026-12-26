@@ -75,3 +75,9 @@ test('build rejects a destination other than dist on one line', () => {
   const result = spawnSync(process.execPath, [build, '/no/such'], { encoding: 'utf8', timeout: 20000 });
   plainFailure(result, /^The static build destination must be dist\.$/);
 });
+
+test('release reports missing workflow inputs on one line', () => {
+  const release = fileURLToPath(new URL('../tools/release.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [release], { encoding: 'utf8', timeout: 20000 });
+  plainFailure(result, /^Supply RELEASE_RUN and RELEASE_NOTES from the verified GitHub workflow\.$/);
+});
