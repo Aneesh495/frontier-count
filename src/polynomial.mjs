@@ -42,5 +42,21 @@ export function serial(poly) {
 }
 
 export function ratio(numerator, denominator) {
-  return Number(numerator * 1_000_000_000n / denominator) / 1_000_000_000;
+  if (typeof numerator !== 'bigint' || typeof denominator !== 'bigint' ||
+      numerator < 0n || denominator <= 0n || numerator > denominator) {
+    throw new RangeError('Expected an exact probability ratio');
+  }
+  if (numerator === 0n) return 0;
+  // Round at the exact binary64 quantum, including subnormals. Neither
+  // arbitrarily large integer is first converted to an overflowing Number.
+  let exponent = numerator.toString(2).length - denominator.toString(2).length;
+  if ((numerator << BigInt(-exponent)) < denominator) exponent--;
+  if (exponent < -1075) return 0;
+  const shift = exponent < -1022 ? 1074 : 52 - exponent;
+  const scaled = numerator << BigInt(shift);
+  let quotient = scaled / denominator;
+  const twiceRemainder = 2n * (scaled % denominator);
+  if (twiceRemainder > denominator ||
+      (twiceRemainder === denominator && (quotient & 1n))) quotient++;
+  return Number(quotient) * 2 ** (-shift);
 }
