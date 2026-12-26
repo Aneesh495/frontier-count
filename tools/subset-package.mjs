@@ -9,10 +9,10 @@ import { spawnSync } from 'node:child_process';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const paths=[
   'LICENSE','docs/subset-distribution.md',
-  'src/subset-distribution.mjs','src/subset-projection.mjs',
+  'src/subset-distribution.mjs','src/subset-projection.mjs','src/subset-moments.mjs',
   'src/subset-certificate.mjs','src/subset-certificate-check.mjs',
   'tools/subset-study.mjs','tools/subset-package.mjs',
-  'test/subset-distribution.test.mjs','test/subset-projection.test.mjs',
+  'test/subset-distribution.test.mjs','test/subset-projection.test.mjs','test/subset-moments.test.mjs',
   'test/subset-certificate.test.mjs','test/subset-study-cli.test.mjs',
   'test/subset-hard.test.mjs'
 ].sort();

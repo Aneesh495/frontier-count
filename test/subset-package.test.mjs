@@ -27,7 +27,7 @@ test('subset package source manifest, relocated exact native tests, and byte-ide
     const relocated=join(dir,'relocated'); mkdirSync(relocated);
     run('tar',['-xf',a,'-C',relocated]);
     const manifest=JSON.parse(readFileSync(join(relocated,'SOURCE-MANIFEST.json'),'utf8'));
-    assert.equal(manifest.files.length,13);
+    assert.equal(manifest.files.length,15);
     const names=run('tar',['-tf',a]).trim().split('\n').sort();
     assert.deepEqual(names,['SOURCE-MANIFEST.json',...manifest.files.map(x=>x.path)].sort());
     for(const record of manifest.files) {
