@@ -17,7 +17,7 @@ function validateAxes(subsets, condition, axes) {
       throw new RangeError('invalid or duplicated condition axis');
     seen.add(axis);
   }
-  if (axes.some(axis => !validAxis(axis)) || new Set(axes).size !== axes.length)
+  if (Array.from(axes).some(axis => !validAxis(axis)) || new Set(axes).size !== axes.length)
     throw new RangeError('invalid or duplicated projection axis');
 }
 
