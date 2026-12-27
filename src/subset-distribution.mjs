@@ -16,7 +16,7 @@ function normalize(n, subsets) {
       subsets.length > MAX_DIMENSIONS)
     throw new RangeError('expected one to six labelled subsets');
   const masks = Array(n).fill(0);
-  subsets.forEach((subset, dimension) => {
+  Array.from(subsets).forEach((subset, dimension) => {
     if (!Array.isArray(subset) || subset.length > n)
       throw new RangeError('invalid subset');
     const seen = new Set();
@@ -47,7 +47,8 @@ export function subsetDistribution(n, subsets, {
 } = {}) {
   integer(maxWork, 0, MAX_WORK, 'work limit');
   integer(maxStates, 1, MAX_STATES, 'state limit');
-  return distributionFromGroups(n, subsets.length, normalize(n, subsets), maxWork, maxStates);
+  const groups = normalize(n, subsets);
+  return distributionFromGroups(n, subsets.length, groups, maxWork, maxStates);
 }
 
 // Marginalize unobserved labels before expanding the coefficient table.
@@ -57,8 +58,13 @@ export function projectedSubsetDistribution(n, subsets, retained, {
 } = {}) {
   integer(maxWork, 0, MAX_WORK, 'work limit');
   integer(maxStates, 1, MAX_STATES, 'state limit');
+  const original = normalize(n, subsets);
+  if (!Array.isArray(retained) ||
+      Array.from(retained).some(axis => !Number.isInteger(axis) || axis < 0 || axis >= subsets.length) ||
+      new Set(retained).size !== retained.length)
+    throw new RangeError('invalid or duplicated retained axis');
   const groups = new Map();
-  for (const [mask, amount] of normalize(n, subsets)) {
+  for (const [mask, amount] of original) {
     const reduced = retained.reduce((m, axis, i) => m | (((mask >> axis) & 1) << i), 0);
     groups.set(reduced, (groups.get(reduced) ?? 0) + amount);
   }

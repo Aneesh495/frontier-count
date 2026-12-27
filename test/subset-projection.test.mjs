@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { finiteProjection } from '../src/subset-projection.mjs';
-import { subsetDistribution } from '../src/subset-distribution.mjs';
+import { subsetDistribution, projectedSubsetDistribution } from '../src/subset-distribution.mjs';
 
 function oracle(n, subsets, conditions, axes) {
   const rows = new Map();
@@ -85,4 +85,18 @@ test('irrelevant labelled axes are marginalized before bounded expansion', () =>
     [{sums:[],count:2n**96n}]);
   const invalid = [...s]; invalid[0]=[0,0];
   assert.throws(() => finiteProjection(96,invalid,[],[4],budget),RangeError);
+});
+
+test('invalid labelled projections never imply a silent empty axis', () => {
+  const s = [[0, 1], [1, 2]];
+  for (const retained of [[-1], [2], [0, 0], [0.5], Array(1), null]) {
+    assert.throws(() => projectedSubsetDistribution(3, s, retained), RangeError);
+  }
+  assert.throws(() => finiteProjection(3, s, [], Array(1)), RangeError);
+  assert.throws(() => subsetDistribution(3, [[0], , [1]]), RangeError);
+  assert.throws(() => projectedSubsetDistribution(3, [[0], , [1]], [0]), RangeError);
+  assert.deepEqual(projectedSubsetDistribution(3, s, [1, 0]).rows,
+    subsetDistribution(3, [s[1], s[0]]).rows);
+  assert.deepEqual(projectedSubsetDistribution(3, s, []).rows,
+    [{sums: [], count: 8n}]);
 });
