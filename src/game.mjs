@@ -168,9 +168,17 @@ export function replay(record, through = record?.moves?.length) {
     game.apply(record.moves[index], record.certificate);
     if (game.moves.length === length) throw new Error(`Replay action ${index + 1} has no effect.`);
   }
-  if (through === record.moves.length &&
-      JSON.stringify(game.fingerprint()) !== JSON.stringify(record.result)) {
-    throw new Error('Replay outcome does not match the recorded state.');
+  if (through === record.moves.length) {
+    const expected = game.fingerprint();
+    const actual = record.result;
+    const keys = Object.keys(expected);
+    // JSON object member order is not part of the replay state. Verify the
+    // complete exact scalar schema without letting extra or absent fields pass.
+    if (!actual || typeof actual !== 'object' || Array.isArray(actual) ||
+        Object.keys(actual).length !== keys.length ||
+        keys.some(key => !Object.hasOwn(actual, key) || actual[key] !== expected[key])) {
+      throw new Error('Replay outcome does not match the recorded state.');
+    }
   }
   return game;
 }
