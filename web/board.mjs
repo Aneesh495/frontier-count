@@ -36,8 +36,12 @@ export class Board {
     canvas.addEventListener('pointermove', event => this.move(event));
     canvas.addEventListener('pointerup', event => this.up(event));
     canvas.addEventListener('pointercancel', event => this.pointers.delete(event.pointerId));
+    canvas.addEventListener('lostpointercapture', event => this.pointers.delete(event.pointerId));
     canvas.addEventListener('focus', () => this.draw());
-    canvas.addEventListener('blur', () => this.draw());
+    canvas.addEventListener('blur', () => {
+      this.pointers.clear();
+      this.draw();
+    });
     canvas.addEventListener('wheel', event => {
       event.preventDefault();
       const { x, y } = this.point(event);
@@ -183,7 +187,11 @@ export class Board {
     const pointer = this.pointers.get(event.pointerId);
     this.pointers.delete(event.pointerId);
     if (!pointer || pointer.moved || pointer.button === 1) return;
-    const id = this.hit(this.point(event));
+    const point = this.point(event);
+    // A browser may coalesce or drop pointermove events. The final sample
+    // still has to qualify as a tap before it may reveal or flag a cell.
+    if (Math.hypot(point.x - pointer.origin.x, point.y - pointer.origin.y) >= 5) return;
+    const id = this.hit(point);
     if (id < 0) return;
     this.select(id);
     this.onMove(id, pointer.button === 2 ? 'flag' : 'mode');
