@@ -97,7 +97,15 @@ export async function browserRun(output, scratchRoot) {
   const started = performance.now();
   try {
     const binary = findChrome();
-    // The public CLI intentionally rejects port zero; reserve an available loopback port for this harness.\n    const probe = createServer();\n    probe.listen(0, '127.0.0.1');\n    await once(probe, 'listening');\n    const listenPort = probe.address().port;\n    await new Promise((done, fail) => probe.close(error => error ? fail(error) : done()));\n    server = spawn(process.execPath, ['tools/serve.mjs'], {\n      cwd: root, env: { ...process.env, FRONTIER_PORT: String(listenPort) }, stdio: ['ignore', 'pipe', 'pipe']\n    });
+    // The public CLI intentionally rejects port zero; reserve an available loopback port for this harness.
+    const probe = createServer();
+    probe.listen(0, '127.0.0.1');
+    await once(probe, 'listening');
+    const listenPort = probe.address().port;
+    await new Promise((done, fail) => probe.close(error => error ? fail(error) : done()));
+    server = spawn(process.execPath, ['tools/serve.mjs'], {
+      cwd: root, env: { ...process.env, FRONTIER_PORT: String(listenPort) }, stdio: ['ignore', 'pipe', 'pipe']
+    });
     server.stdout.on('data', bytes => { serverLog = (serverLog + bytes).slice(-20_000); });
     server.stderr.on('data', bytes => { serverLog = (serverLog + bytes).slice(-20_000); });
     const url = await until(() => serverLog.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0], 'local HTTP listener');
