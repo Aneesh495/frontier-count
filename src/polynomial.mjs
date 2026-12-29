@@ -21,18 +21,47 @@ export function convolve(a, b, max, meter) {
 }
 
 export function binomials(meter) {
-  const cache = new Map();
+  // Repeated frontier weights query neighboring entries of the same row
+  // of Pascal's triangle. Keep only requested exact values and the most
+  // recently visited coefficient per row. Starting from zero remains
+  // cheaper for a distant query near the edge.
+  const rows = new Map();
   return function choose(n, k) {
     if (k < 0 || k > n) return 0n;
     k = Math.min(k, n - k);
-    const key = `${n}/${k}`;
-    if (cache.has(key)) return cache.get(key);
-    let value = 1n;
-    for (let i = 1; i <= k; i++) {
-      meter.tick();
-      value = value * BigInt(n - k + i) / BigInt(i);
+    let row = rows.get(n);
+    if (!row) {
+      row = { values: new Map([[0, 1n]]), last: 0 };
+      rows.set(n, row);
     }
-    cache.set(key, value);
+    if (row.values.has(k)) {
+      row.last = k;
+      return row.values.get(k);
+    }
+    let value = 1n;
+    if (Math.abs(k - row.last) < k) {
+      let j = row.last;
+      value = row.values.get(j);
+      while (j < k) {
+        meter.tick();
+        value = value * BigInt(n - j) / BigInt(j + 1);
+        j++;
+      }
+      while (j > k) {
+        meter.tick();
+        value = value * BigInt(j) / BigInt(n - j + 1);
+        j--;
+      }
+    } else {
+      // Preserve the original one-shot path: its partial coefficients are
+      // smaller than C(n,j) when the desired column is large.
+      for (let i = 1; i <= k; i++) {
+        meter.tick();
+        value = value * BigInt(n - k + i) / BigInt(i);
+      }
+    }
+    row.values.set(k, value);
+    row.last = k;
     return value;
   };
 }
