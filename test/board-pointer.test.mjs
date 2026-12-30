@@ -59,3 +59,23 @@ test('lost capture and focus invalidate stale board gestures', () => {
     assert.deepEqual(h.moves, [[2,'mode']]);
   } finally { h.restore(); }
 });
+
+test('a replacement game invalidates an old pointer while an analysis refresh preserves a tap', () => {
+  const h = harness();
+  try {
+    h.emit('pointerdown', 1, 17);
+    const old = h.board.game;
+    h.board.set({...old,visible:old.visible.slice(),flags:new Set()}, null, false);
+    h.emit('pointerup', 1, 17);
+    assert.deepEqual(h.moves, []);
+    assert.equal(h.board.pointers.size, 0);
+    h.emit('pointerdown', 2, 51);
+    h.board.set(h.board.game,{marginals:[]},true);
+    h.emit('pointerup', 2, 51);
+    assert.deepEqual(h.moves, [[1,'mode']]);
+    h.emit('pointerdown', 3, 85, 2);
+    h.board.set({...h.board.game,flags:new Set()}, null, false);
+    h.emit('pointerup', 3, 85, 2);
+    assert.deepEqual(h.moves, [[1,'mode']]);
+  } finally { h.restore(); }
+});
