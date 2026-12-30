@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { finiteProjectionMoments } from '../src/subset-moments.mjs';
+import { finiteProjection } from '../src/subset-projection.mjs';
 function ratio(actual,n,d){assert.equal(actual.numerator*d,n*actual.denominator);}
 const bits=(n,m)=>Array.from({length:n},(_,i)=>i).filter(i=>m&(1<<i));
 
@@ -30,4 +31,42 @@ test('conditioning reverses overlap covariance; empty and bounded cases are expl
   const bounded=finiteProjectionMoments(4,subsets,[],[1,2],{maxWork:0});
   assert.equal(bounded.status,'unknown');
   assert.equal('covariance' in bounded,false);
+});
+
+test('six-axis exact moments match direct labelled assignment enumeration',()=>{
+  const n=8,subsets=[
+    [0,1,2,3], [2,4,6], [0,3,5,7], [1,2,3,4,5,6],
+    [0,1,2,3], [7]
+  ];
+  const projection=finiteProjection(n,subsets,[],[0,1,2,3,4,5]);
+  assert.equal(projection.status,'exact');
+  const rowCount=projection.rows.length;
+  assert.ok(rowCount>1);
+  console.log(`six-axis ${rowCount} exact rows: literal weighted products ${78*rowCount}; triangular ${27*rowCount}`);
+  for(const axes of [[0,1,2,3,4,5],[5,3,2,0,4,1],[],[5]]) {
+    for(const conditions of [[],[[0,2]],[[3,3]],[[0,0],[4,1]]]) {
+      const selected=[];
+      for(let mask=0;mask<(1<<n);mask++){
+        const sums=subsets.map(s=>s.reduce((a,i)=>a+Number(Boolean(mask&(1<<i))),0));
+        if(conditions.every(([i,k])=>sums[i]===k)) selected.push(axes.map(i=>BigInt(sums[i])));
+      }
+      const result=finiteProjectionMoments(n,subsets,conditions,axes);
+      assert.equal(result.status,'exact');
+      const count=BigInt(selected.length);
+      assert.equal(result.total,count);
+      if(count===0n){assert.equal(result.mean,null);assert.equal(result.covariance,null);continue;}
+      const first=axes.map((_,i)=>selected.reduce((a,x)=>a+x[i],0n));
+      for(let i=0;i<axes.length;i++){
+        ratio(result.mean[i],first[i],count);
+        for(let j=0;j<axes.length;j++){
+          const cross=selected.reduce((a,x)=>a+x[i]*x[j],0n);
+          ratio(result.covariance[i][j],count*cross-first[i]*first[j],count*count);
+          if(i!==j){
+            assert.deepEqual(result.covariance[i][j],result.covariance[j][i]);
+            assert.notStrictEqual(result.covariance[i][j],result.covariance[j][i]);
+          }
+        }
+      }
+    }
+  }
 });
