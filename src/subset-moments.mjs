@@ -19,12 +19,22 @@ export function finiteProjectionMoments(n, subsets, condition, axes, options) {
   const second=axes.map(()=>axes.map(()=>0n));
   for(const {sums,count} of projection.rows) {
     const x=sums.map(BigInt);
+    // E[Xi Xj] is symmetric. Form count*Xi once and visit only the
+    // upper triangle; the exact lower triangle is mirrored at output.
     for(let i=0;i<x.length;i++) {
-      first[i]+=count*x[i];
-      for(let j=0;j<x.length;j++) second[i][j]+=count*x[i]*x[j];
+      const weighted=count*x[i];
+      first[i]+=weighted;
+      for(let j=i;j<x.length;j++) second[i][j]+=weighted*x[j];
     }
   }
+  const covariance=axes.map(()=>axes.map(()=>null));
+  const squareTotal=total*total;
+  for(let i=0;i<axes.length;i++) for(let j=i;j<axes.length;j++) {
+    const entry=fraction(total*second[i][j]-first[i]*first[j],squareTotal);
+    covariance[i][j]=entry;
+    // Preserve separate mutable result objects for callers.
+    if(i!==j) covariance[j][i]={...entry};
+  }
   return {status:'exact',total,
-    mean:first.map(x=>fraction(x,total)),
-    covariance:second.map((row,i)=>row.map((x,j)=>fraction(total*x-first[i]*first[j],total*total)))};
+    mean:first.map(x=>fraction(x,total)),covariance};
 }
