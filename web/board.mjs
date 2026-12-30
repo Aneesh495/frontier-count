@@ -52,6 +52,9 @@ export class Board {
 
   set(game, analysis, overlay) {
     const changed = this.game?.topology !== game.topology;
+    // Restart, import and replay replace the game. A held pointer belongs to
+    // the old state and must not reveal or flag a cell on the replacement.
+    if (this.game !== game) this.pointers.clear();
     this.game = game;
     this.analysis = analysis;
     this.overlay = overlay;
